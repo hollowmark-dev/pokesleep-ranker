@@ -81,11 +81,11 @@ SPEC.md の方針どおり、**OCRで実際に読めた解放レベルがあれ�
 
 ---
 
-## 5. ポケモン一覧（`SPECIES`）— 253件
+## 5. ポケモン一覧（`SPECIES`）— 255件
 
 | 項目 | 結果 |
 |---|---|
-| 件数 | 253件（きのみ72 / 食材89 / スキル90 / オール2）※2026-11-16 時点 |
+| 件数 | 255件（きのみ72 / 食材89 / スキル92 / オール2）※2026-12-11 時点 |
 | 主出典 | ポケモンスリープ個体値チェッカー「ポケモン一覧表」 <https://www.pokemonsleepdaifuku.com/ポケモン一覧表/> |
 | 突き合わせ | Serebii "List of Pokémon in Pokémon Sleep" <https://www.serebii.net/pokemonsleep/pokemon.shtml><br>ポケらく「登場ポケモン一覧」 <https://pokemongo-raku.com/post72362><br>Game8「登場ポケモン一覧」 <https://game8.jp/pokemonsleep/541807> |
 
@@ -180,3 +180,19 @@ SPEC.md の方針どおり、**OCRで実際に読めた解放レベルがあれ�
 - 出典: https://pokemongo-raku.com/post165865 、 https://pokemongo-raku.com/post166323 、 https://pokemongo-raku.com/post166325 、
   https://www.serebii.net/pokemonsleep/pokemon/cottonee.shtml 、 https://www.serebii.net/pokemonsleep/pokemon/whimsicott.shtml 、
   https://www.serebii.net/pokemonsleep/ingredients.shtml 、 https://game8.jp/pokemonsleep/840161
+
+## 2026-12-11 追記: ヒスイガーディ・ヒスイウインディ、ユキノオーの修正
+
+- 2026-12-07 実装（イベント「連発！スキルウィーク vol.4」と同時）。通常の野生出現で、せいかく固定ではない。
+  Wiki「ポケモンの一覧」（2026-12-07 更新、257行）と species.js を突き合わせ、不足はこの2匹だけだった。
+- **とくいはスキル**。メインスキルは新規の「おてつだいカバーS」（MAIN_SKILLS に help_cover_s を追加）。
+- 食材: 枠1 げきからハーブ×1／枠2 ハーブ×2・あじわいキノコ×2／枠3 ハーブ×4・キノコ×3・あったかジンジャー×4。
+  Wiki・Game8・Serebii で一致し、個数も法則（ハーブ130 × 2.25／3.6 ÷ その食材のエナジー）と一致。
+- **ユキノオーの食材を修正**: 以前の表はカボチャ／大豆／ポテトだったが、Wiki・Serebii ともユキカブリと同じ
+  あんみんトマト／とくせんエッグ／あじわいキノコ。Wiki 一覧257行と ingredients.js の個数を機械で突き合わせ、ずれはこの1件だけだった
+  （ミュウ・ダークライは表記が特殊で未照合）。
+- 12/21 にユキハミ・モスノウ・ホリデーリオルが出る予定。性能は未公開なので登録していない。
+- 出典: https://wikiwiki.jp/poke_sleep/ガーディ(ヒスイのすがた) 、 https://wikiwiki.jp/poke_sleep/ウインディ(ヒスイのすがた) 、
+  https://game8.jp/pokemonsleep/845306 、 https://game8.jp/pokemonsleep/845372 、
+  https://www.serebii.net/pokemonsleep/pokemon/hisuiangrowlithe.shtml 、
+  https://wikiwiki.jp/poke_sleep/ユキノオー 、 https://www.serebii.net/pokemonsleep/pokemon/abomasnow.shtml

@@ -95,6 +95,8 @@ export const MAIN_SKILLS = [
   { id: 'bakenokawa', name: 'ばけのかわ', base: 'berry_burst', aliases: ['ばけのかわ', 'ばけのかわ(きのみバースト)', '化けの皮'] },
 
   { id: 'help_support_s', name: 'おてつだいサポートS', base: null, aliases: ['おてつだいサポートS', 'おてつだいサポートＳ'] },
+  // 2026-12-07 ヒスイガーディ／ヒスイウインディで追加。おてつだいポケモン1匹のおてつだいをN回分すぐ完了し、メインスキル発動可能ボーナスの抽選がある
+  { id: 'help_cover_s', name: 'おてつだいカバーS', base: null, aliases: ['おてつだいカバーS', 'おてつだいカバーＳ'] },
   { id: 'help_boost', name: 'おてつだいブースト', base: null, aliases: ['おてつだいブースト', 'おてつだいブースト(でんき)', 'おてつだいブースト(ほのお)', 'おてつだいブースト(みず)'] },
 
   { id: 'energy_yell_s', name: 'げんきエールS', base: null, aliases: ['げんきエールS', 'げんきエールＳ'] },

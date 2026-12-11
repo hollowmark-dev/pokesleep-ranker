@@ -68,7 +68,10 @@ export const SPECIES_INGREDIENTS = {
   manki: { slot1: [{ ing: 'sausage', count: 1 }], slot2: [{ ing: 'sausage', count: 2 }, { ing: 'mushroom', count: 1 }], slot3: [{ ing: 'sausage', count: 4 }, { ing: 'mushroom', count: 2 }, { ing: 'honey', count: 4 }] },
   okorizaru: { slot1: [{ ing: 'sausage', count: 1 }], slot2: [{ ing: 'sausage', count: 2 }, { ing: 'mushroom', count: 1 }], slot3: [{ ing: 'sausage', count: 4 }, { ing: 'mushroom', count: 2 }, { ing: 'honey', count: 4 }] },
   gadi: { slot1: [{ ing: 'herb', count: 1 }], slot2: [{ ing: 'herb', count: 2 }, { ing: 'sausage', count: 3 }], slot3: [{ ing: 'herb', count: 4 }, { ing: 'sausage', count: 5 }, { ing: 'milk', count: 5 }] },
+  // ガーディ／ウインディ（ヒスイのすがた、2026-12-07 実装）: Wiki・Game8・Serebii の食材欄と個数の法則（ハーブ1 → 2.25倍/3.6倍）で一致
+  gadi_hisui: { slot1: [{ ing: 'herb', count: 1 }], slot2: [{ ing: 'herb', count: 2 }, { ing: 'mushroom', count: 2 }], slot3: [{ ing: 'herb', count: 4 }, { ing: 'mushroom', count: 3 }, { ing: 'ginger', count: 4 }] },
   uindi: { slot1: [{ ing: 'herb', count: 1 }], slot2: [{ ing: 'herb', count: 2 }, { ing: 'sausage', count: 3 }], slot3: [{ ing: 'herb', count: 4 }, { ing: 'sausage', count: 5 }, { ing: 'milk', count: 5 }] },
+  uindi_hisui: { slot1: [{ ing: 'herb', count: 1 }], slot2: [{ ing: 'herb', count: 2 }, { ing: 'mushroom', count: 2 }], slot3: [{ ing: 'herb', count: 4 }, { ing: 'mushroom', count: 3 }, { ing: 'ginger', count: 4 }] },
   madatsubomi: { slot1: [{ ing: 'tomato', count: 2 }], slot2: [{ ing: 'tomato', count: 5 }, { ing: 'potato', count: 4 }], slot3: [{ ing: 'tomato', count: 7 }, { ing: 'potato', count: 6 }, { ing: 'leek', count: 4 }] },
   utsudon: { slot1: [{ ing: 'tomato', count: 2 }], slot2: [{ ing: 'tomato', count: 5 }, { ing: 'potato', count: 4 }], slot3: [{ ing: 'tomato', count: 7 }, { ing: 'potato', count: 6 }, { ing: 'leek', count: 4 }] },
   utsubotto: { slot1: [{ ing: 'tomato', count: 2 }], slot2: [{ ing: 'tomato', count: 5 }, { ing: 'potato', count: 4 }], slot3: [{ ing: 'tomato', count: 7 }, { ing: 'potato', count: 6 }, { ing: 'leek', count: 4 }] },
@@ -216,7 +219,8 @@ export const SPECIES_INGREDIENTS = {
   gureguru: { slot1: [{ ing: 'oil', count: 2 }], slot2: [{ ing: 'oil', count: 5 }, { ing: 'sausage', count: 5 }], slot3: [{ ing: 'oil', count: 7 }, { ing: 'sausage', count: 8 }] },
   dokuroggu: { slot1: [{ ing: 'oil', count: 2 }], slot2: [{ ing: 'oil', count: 5 }, { ing: 'sausage', count: 5 }], slot3: [{ ing: 'oil', count: 7 }, { ing: 'sausage', count: 8 }] },
   yukikaburi: { slot1: [{ ing: 'tomato', count: 2 }], slot2: [{ ing: 'tomato', count: 5 }, { ing: 'egg', count: 4 }], slot3: [{ ing: 'tomato', count: 7 }, { ing: 'egg', count: 7 }, { ing: 'mushroom', count: 5 }] },
-  yukinoo: { slot1: [{ ing: 'pumpkin', count: 2 }], slot2: [{ ing: 'pumpkin', count: 5 }, { ing: 'soybean', count: 11 }], slot3: [{ ing: 'pumpkin', count: 7 }, { ing: 'soybean', count: 18 }, { ing: 'potato', count: 15 }] },
+  // 2026-12-11 修正: 以前はカボチャ／大豆／ポテトになっていたが誤り。Wiki・Serebii はユキカブリと同じトマト／エッグ／キノコ
+  yukinoo: { slot1: [{ ing: 'tomato', count: 2 }], slot2: [{ ing: 'tomato', count: 5 }, { ing: 'egg', count: 4 }], slot3: [{ ing: 'tomato', count: 7 }, { ing: 'egg', count: 7 }, { ing: 'mushroom', count: 5 }] },
   manyura: { slot1: [{ ing: 'sausage', count: 1 }], slot2: [{ ing: 'sausage', count: 2 }, { ing: 'egg', count: 2 }], slot3: [{ ing: 'sausage', count: 4 }, { ing: 'egg', count: 3 }, { ing: 'soybean', count: 4 }] },
   jibakoiru: { slot1: [{ ing: 'oil', count: 1 }], slot2: [{ ing: 'oil', count: 2 }, { ing: 'herb', count: 2 }], slot3: [{ ing: 'oil', count: 4 }, { ing: 'herb', count: 3 }] },
   togekissu: { slot1: [{ ing: 'egg', count: 1 }], slot2: [{ ing: 'egg', count: 2 }, { ing: 'ginger', count: 2 }], slot3: [{ ing: 'egg', count: 4 }, { ing: 'ginger', count: 4 }, { ing: 'cacao', count: 3 }] },

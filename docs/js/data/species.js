@@ -8,6 +8,7 @@
 // - タマゲタケ・モロバレルは 2026-10-05 実装（食材とくい）。
 // - ムウマ・ムウマージは 2026-10-26 実装（スキルとくい）。
 // - モンメン・エルフーンは 2026-11-16 実装（食材とくい、新食材ひとくちナッツを拾う）。
+// - ガーディ・ウインディ（ヒスイのすがた）は 2026-12-07 実装（スキルとくい）。
 // - ピカチュウのハロウィン衣装は年次で複数バリエーション（オレンジ／パープル）があるが、
 //   いずれも とくい＝きのみ のため 1エントリにまとめ、別表記を aliases に入れてある。
 // - 以下はソースにより記載が割れる／確認できなかったため収録していない:
@@ -58,7 +59,9 @@ export const SPECIES = [
   { id: 'manki', name: 'マンキー', specialty: 'berry', aliases: [] },
   { id: 'okorizaru', name: 'オコリザル', specialty: 'berry', aliases: [] },
   { id: 'gadi', name: 'ガーディ', specialty: 'skill', aliases: [] },
+  { id: 'gadi_hisui', name: 'ガーディ（ヒスイのすがた）', specialty: 'skill', aliases: ['ヒスイガーディ', 'ガーディ(ヒスイ)'] },
   { id: 'uindi', name: 'ウインディ', specialty: 'skill', aliases: [] },
+  { id: 'uindi_hisui', name: 'ウインディ（ヒスイのすがた）', specialty: 'skill', aliases: ['ヒスイウインディ', 'ウインディ(ヒスイ)'] },
   { id: 'madatsubomi', name: 'マダツボミ', specialty: 'ingredient', aliases: [] },
   { id: 'utsudon', name: 'ウツドン', specialty: 'ingredient', aliases: [] },
   { id: 'utsubotto', name: 'ウツボット', specialty: 'ingredient', aliases: [] },
