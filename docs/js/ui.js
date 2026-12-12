@@ -36,10 +36,11 @@ export function el(tag, attrs = {}, ...children) {
 export function toast(message, kind = 'info') {
   const root = $('#toast');
   if (!root) return;
-  const node = el('div', { class: 'toast-item' + (kind === 'error' ? ' error' : '') }, message);
+  const node = el('div', { class: 'toast-item' + (kind === 'error' ? ' error' : ''), role: 'status' }, message);
   root.hidden = false;
-  root.append(node);
-  const life = kind === 'error' ? 4200 : 2400;
+  // 上の帯（アプリ名の行）に1件だけ出す。重ねて積むと下の見出しや入力欄にかぶるので、前の知らせは入れ替える
+  root.replaceChildren(node);
+  const life = 2500;
   setTimeout(() => {
     node.style.transition = 'opacity .25s';
     node.style.opacity = '0';
@@ -81,13 +82,38 @@ export function openBusy(title, message) {
 
 /* ── モーダル ───────────────────────────────────────── */
 
+let sheetSeq = 0;
+
 export function openModal(contentEl) {
-  const box = el('div', { class: 'modal' }, contentEl);
+  const box = el('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', tabindex: '-1' }, contentEl);
   const bg = el('div', { class: 'modal-bg' }, box);
+  // シートの題（最初の見出しか確認文）を、読み上げ用の名前にする
+  const titleEl = box.querySelector('h2, h3, .confirm-message, .sheet-title');
+  if (titleEl) {
+    if (!titleEl.id) titleEl.id = 'sheet-title-' + (++sheetSeq);
+    box.setAttribute('aria-labelledby', titleEl.id);
+  }
+  // 開く前にフォーカスがあった所。閉じたらそこへ戻す
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  // シートが開いている間、後ろのページは操作も読み上げもできないようにする（閉じたら戻す）
+  const host = $('#modal-root') || document.body;
+  // シートの置き場から body までさかのぼり、途中の兄弟（ヘッダー・本文・ドックなど）を止める
+  const behind = [];
+  for (let node = host; node && node !== document.body && node.parentElement; node = node.parentElement) {
+    for (const sib of node.parentElement.children) {
+      if (sib !== node && sib.id !== 'toast' && sib.tagName !== 'SCRIPT' && !sib.inert) behind.push(sib);
+    }
+  }
+  behind.forEach((n) => { n.inert = true; });
 
   const close = () => {
+    if (!bg.isConnected) return;
     bg.remove();
+    behind.forEach((n) => { n.inert = false; });
     document.removeEventListener('keydown', onKey);
+    if (opener && opener.isConnected && typeof opener.focus === 'function') {
+      try { opener.focus({ preventScroll: true }); } catch (_) { /* 戻せなくても困らない */ }
+    }
   };
   const onKey = (e) => {
     if (e.key === 'Escape') {
@@ -102,10 +128,14 @@ export function openModal(contentEl) {
 
   const root = $('#modal-root') || document.body;
   root.append(bg);
+  // 最初のボタン（無ければシート自体）へフォーカスを移す。キーボードと読み上げがシートの中から始まる
+  const first = box.querySelector('button:not([disabled]), [href], input:not([type="hidden"]), select, textarea');
+  try { (first || box).focus({ preventScroll: true }); } catch (_) { /* 古いブラウザは無視 */ }
   return { close };
 }
 
-export function confirmModal(message) {
+export function confirmModal(message, { okLabel = 'OK', danger = false, detail = null } = {}) {
+  // okLabel / danger / detail は任意。渡さなければ従来どおり「OK／キャンセル」だけの確認になる
   return new Promise((resolve) => {
     let settled = false;
     const finish = (value) => {
@@ -113,12 +143,13 @@ export function confirmModal(message) {
       settled = true;
       resolve(value);
     };
-    const okBtn = el('button', { class: 'btn btn-primary' }, 'OK');
+    const okBtn = el('button', { class: 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary') }, okLabel);
     const cancelBtn = el('button', { class: 'btn' }, 'キャンセル');
     const content = el(
       'div',
       {},
-      el('p', { text: message }),
+      el('p', { class: 'confirm-message', text: message }),
+      detail == null ? null : el('div', { class: 'confirm-detail' }, detail),
       el('div', { class: 'actions' }, cancelBtn, okBtn)
     );
     const modal = openModal(content);
@@ -196,6 +227,61 @@ export function choiceModal({ title = '', body = null, choices = [], cancelLabel
       observer.observe(host, { childList: true });
     }
   });
+}
+
+/* ── 表示の部品（ランクの月・「上位 X%」） ─────────────── */
+
+/**
+ * ランクを月の満ち欠けで見せるバッジ。size は 'sm' | 'md' | 'xl'。
+ * ランクが無いとき（分布が出せない個体）は「—」の月にする。
+ */
+export function gradeMoon(g, size = 'md') {
+  // 文字は影の上にも乗るので、月の絵（疑似要素）より前に出すために <b> で包む
+  return el(
+    'span',
+    { class: `moon moon-${size} ` + (g ? `grade-${g}` : 'moon-none'), role: 'img', 'aria-label': g ? `ランク${g}` : 'ランクなし' },
+    el('b', {}, g || '—')
+  );
+}
+
+/**
+ * 「ガーディ（ヒスイのすがた）」のような長い名前を、本体と末尾のかっこ書きに分ける。
+ * 戻り値 { main, sub }。かっこ書きが無ければ sub は ''。
+ */
+export function nameParts(name) {
+  const text = String(name == null ? '' : name);
+  const m = /^(.+?)([（(][^（()）]+[）)])$/.exec(text);
+  return m ? { main: m[1], sub: m[2] } : { main: text, sub: '' };
+}
+
+/** 名前を「本体＋小さな副題（かっこ書き）」の要素にする。cls は本体側のクラス。 */
+export function nameEl(name, cls) {
+  const { main, sub } = nameParts(name);
+  return el('div', { class: cls }, main, sub ? el('small', { class: 'name-sub' }, sub) : null);
+}
+
+/**
+ * 「上位 X%」を、ラベル・数字・単位に分けた要素で返す（数字だけ大きく見せるため）。
+ * variant は 'hero'（結果・詳細の主役）か 'side'（一覧のカード）。
+ */
+export function topPctEl(pct, variant = 'hero') {
+  const node = el(
+    'div',
+    { class: `pct pct-${variant}` },
+    el('span', { class: 'pct-label' }, '上位'),
+    el('span', { class: 'pct-value' }, el('span', { class: 'pct-num' }), el('span', { class: 'pct-unit' }, '%'))
+  );
+  setTopPct(node, formatTopPct(pct));
+  return node;
+}
+
+/** topPctEl の数字を差し替える。text は '12.3%' か '—'。 */
+export function setTopPct(node, text) {
+  const t = String(text == null ? '—' : text);
+  const has = t.endsWith('%');
+  node.querySelector('.pct-num').textContent = has ? t.slice(0, -1) : t;
+  node.classList.toggle('pct-empty', !has);
+  node.classList.toggle('pct-long', t.length > 6);
 }
 
 // 上位%の表示: 1%未満は小数を増やして 0.0% に潰れないようにする

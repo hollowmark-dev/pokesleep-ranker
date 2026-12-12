@@ -36,29 +36,33 @@ const APP_NAME = 'ポケスリ個体評価';
 
 /* ── 色 ───────────────────────────────────────────── */
 
-const INK = '#1c2620';
-const MUTED = '#6b776f';
-const LINE = '#e1e6e3';
+// style.css のライトテーマ（明け方の紙）と同じ色。docs/DESIGN.md 参照
+const INK = '#1b1f3b';
+const MUTED = '#565b78';
+const LINE = '#e3decf';
+const PAPER = '#fffdf8';
 
+// ランクは月の満ち欠けで見せる（style.css の .grade-X と同じ色。lit は光っている割合）
+const MOON_SHADE = '#151a42';
 const GRADE_STYLE = {
-  S: { from: '#ff9d3d', to: '#ffcf3d' },
-  A: { flat: '#3ac26b' },
-  B: { flat: '#4a90d9' },
-  C: { flat: '#9aa7b8' },
-  D: { flat: '#b9bfc3' },
+  S: { hi: '#fff3bd', mid: '#f6c644', lo: '#dfa52c', lit: 1, glow: 'rgba(246,198,68,.6)' },
+  A: { hi: '#ffe3d0', mid: '#f7a678', lo: '#e38a58', lit: 0.7, glow: 'rgba(247,166,120,.40)' },
+  B: { hi: '#e6e3ff', mid: '#b3adf5', lo: '#968fe4', lit: 0.5, glow: 'rgba(179,173,245,.30)' },
+  C: { hi: '#e2edf8', mid: '#a9c0d8', lo: '#8da7c3', lit: 0.3, glow: 'rgba(0,0,0,0)' },
+  D: { hi: '#e8e8ee', mid: '#c2c4d0', lo: '#a8aaba', lit: 0.08, glow: 'rgba(0,0,0,0)' },
 };
 
 // style.css の .chip-gold / .chip-silver / .chip-white と同じ配色
 const RARITY_PILL = {
-  gold: { bg: '#fdf3d8', border: '#e0b436', text: '#8a6d10' },
-  silver: { bg: '#e6f0fb', border: '#5b9bd5', text: '#2b5f93' },
-  white: { bg: '#ffffff', border: '#dddddd', text: '#666666' },
+  gold: { bg: '#fbefc9', border: '#dcb443', text: '#6a4e00' },
+  silver: { bg: '#e1ecfb', border: '#8fb3e3', text: '#1f4f87' },
+  white: { bg: '#fffdf8', border: '#bdb8ab', text: '#565b78' },
 };
-const NEUTRAL_PILL = { bg: '#eef1ef', border: '#dfe4e0', text: '#48544d' };
+const NEUTRAL_PILL = { bg: '#ece8dc', border: '#e3decf', text: '#1b1f3b' };
 const SPECIALTY_PILL = {
-  berry: RARITY_PILL.gold,
-  ingredient: RARITY_PILL.silver,
-  skill: { bg: '#e4f5ea', border: '#3ac26b', text: '#1e7a45' },
+  berry: NEUTRAL_PILL,
+  ingredient: NEUTRAL_PILL,
+  skill: NEUTRAL_PILL,
   all: NEUTRAL_PILL,
 };
 
@@ -230,8 +234,10 @@ function loadIcon() {
 
 function drawBackground(ctx) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#1e3a5f');
-  g.addColorStop(1, '#3ac26b');
+  // 夜のパネルと同じ空（上が少し明るい藍、下へ向かって深くなる）
+  g.addColorStop(0, '#2a2f72');
+  g.addColorStop(0.45, '#1d2255');
+  g.addColorStop(1, '#12163a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -260,7 +266,7 @@ function drawPanel(ctx) {
   ctx.shadowColor = 'rgba(0,0,0,.30)';
   ctx.shadowBlur = 46;
   ctx.shadowOffsetY = 14;
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = PAPER;
   roundRect(ctx, PX, PY, PW, PH, PANEL_R);
   ctx.fill();
   ctx.restore();
@@ -268,24 +274,52 @@ function drawPanel(ctx) {
 
 function drawGradeBadge(ctx, x, y, size, g) {
   const st = GRADE_STYLE[g] || GRADE_STYLE.D;
+  const r = size / 2;
+  const mx = x + r;
+  const my = y + r;
+
+  // 夜色の台（紙の上でも、欠けた側が月の形に見えるように）
+  ctx.fillStyle = '#12163a';
+  ctx.beginPath();
+  ctx.arc(mx, my, r + 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 月の本体（左上から光が当たる）。ランクに応じた色のにじみを後ろに置く
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.20)';
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 8;
-  roundRect(ctx, x, y, size, size, 40);
-  if (st.from) {
-    const gr = ctx.createLinearGradient(x, y, x + size, y + size);
-    gr.addColorStop(0, st.from);
-    gr.addColorStop(1, st.to);
-    ctx.fillStyle = gr;
-  } else {
-    ctx.fillStyle = st.flat;
-  }
+  ctx.shadowColor = st.glow;
+  ctx.shadowBlur = 44;
+  const gr = ctx.createRadialGradient(x + size * 0.34, y + size * 0.28, 0, mx, my, r * 1.15);
+  gr.addColorStop(0, st.hi);
+  gr.addColorStop(0.55, st.mid);
+  gr.addColorStop(1, st.lo);
+  ctx.fillStyle = gr;
+  ctx.beginPath();
+  ctx.arc(mx, my, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = font(Math.round(size * 0.56), '900');
+  // 欠けている側の影: 右の半円と、明暗の境目（だ円）で囲んだ形
+  if (st.lit < 1) {
+    const ew = Math.abs(2 * st.lit - 1) * r;
+    ctx.fillStyle = MOON_SHADE;
+    ctx.beginPath();
+    ctx.arc(mx, my, r, -Math.PI / 2, Math.PI / 2);
+    // 半月より満ちていれば境目は右へふくらみ、欠けていれば左へふくらむ
+    ctx.ellipse(mx, my, Math.max(ew, 0.01), r, 0, Math.PI / 2, -Math.PI / 2, st.lit > 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 文字は光と影の両方に掛かるので、反対色のふちを付ける
+  const dark = st.lit >= 0.5;
+  ctx.font = font(Math.round(size * 0.5), '900');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.round(size * 0.05);
+  ctx.strokeStyle = dark ? st.hi : MOON_SHADE;
+  ctx.strokeText(g || '—', x + size / 2, y + size / 2 + 4);
+  ctx.fillStyle = dark ? INK : '#f5f1e3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(g || '—', x + size / 2, y + size / 2 + 4);

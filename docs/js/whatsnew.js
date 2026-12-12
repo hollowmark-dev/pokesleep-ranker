@@ -18,11 +18,17 @@ export function formatChangelogDate(date) {
 }
 
 /** 更新1件分（日付＋箇条書き）の要素。 */
+/** 「ガーディ（ヒスイのすがた）」のような名前＋かっこ書きは、途中で折れないよう1つの塊にする */
+function keepNames(text) {
+  return String(text).split(/([ァ-ヶー]*（[^（）]{1,12}）)/).filter(Boolean)
+    .map((part) => (/（/.test(part) && part.length <= 24 ? el('span', { class: 'nw' }, part) : part));
+}
+
 export function changelogEntryEl(entry) {
   return el('div', { class: 'changelog-entry' },
     el('p', { class: 'changelog-date small muted' }, formatChangelogDate(entry.date)),
     el('ul', { class: 'changelog-items' },
-      ...(entry.items || []).map((t) => el('li', {}, t)))
+      ...(entry.items || []).map((t) => el('li', {}, ...keepNames(t))))
   );
 }
 
@@ -75,7 +81,7 @@ function showNotice(entries) {
   const content = el('div', { class: 'whatsnew' },
     el('h3', {}, 'アップデートしました'),
     el('div', { class: 'whatsnew-body' }, ...entries.map(changelogEntryEl)),
-    el('div', { class: 'actions' }, allBtn, okBtn)
+    el('div', { class: 'actions actions-stack' }, okBtn, allBtn)
   );
   modal = openModal(content);
 }

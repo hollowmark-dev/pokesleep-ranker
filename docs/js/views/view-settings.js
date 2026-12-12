@@ -5,7 +5,7 @@ import {
   getSettings, saveOverride, clearOverride, hasOverride,
   isAdmin, unlockAdmin, lockAdmin, onSettingsChange,
 } from '../settings.js';
-import { el, toast, confirmModal, openModal } from '../ui.js';
+import { el, toast, confirmModal, openModal, gradeMoon } from '../ui.js';
 import { exportAll, importFile } from '../io.js';
 import { SUBSKILLS, STATS, SPECIALTIES } from '../data/gamedata.js';
 import { INGREDIENTS } from '../data/ingredients.js';
@@ -55,9 +55,15 @@ function bumpWeightsVersion(current) {
   return `${today}.1`;
 }
 
-/** 横スクロールできる表の器。 */
+/** 表の器。列が多い表は、とくいタイプのレール（specRail）で1列ずつ見せるので横にはみ出さない。 */
 function wtable(...rows) {
   return el('div', { class: 'wtable' }, el('table', {}, el('tbody', {}, ...rows)));
+}
+
+/** とくいタイプごとの列に印を付ける（表示する列は .spec-scope の data-show で切り替える）。 */
+function forSpec(sp, node) {
+  node.dataset.spec = sp.id;
+  return node;
 }
 
 export async function render(container, params) {
@@ -78,6 +84,9 @@ export async function render(container, params) {
 
   // 管理者モードの編集セル。保存時にまとめて検証する。
   let editors = [];
+  // 重みの表で今見せているとくいタイプ。列は全部描いておき CSS で1列だけ見せる
+  // （管理者が別のタイプに切り替えても、入力途中の値が消えないようにするため）
+  let shownSpec = SPECIALTIES[0].id;
 
   let unsubscribe;
   unsubscribe = onSettingsChange(async () => {
@@ -114,9 +123,63 @@ export async function render(container, params) {
 
   // ---- 各表 ------------------------------------------------------------
 
+  /** とくいタイプを切り替えるレール。同じ画面のレールと表はすべて連動する。 */
+  function specRail() {
+    return el('div', { class: 'seg spec-rail', role: 'group', 'aria-label': '表示するとくいタイプ' },
+      ...SPECIALTIES.map((sp) => el('button', {
+        type: 'button',
+        dataset: { specBtn: sp.id },
+        class: sp.id === shownSpec ? 'chip-active' : '',
+        'aria-pressed': String(sp.id === shownSpec),
+        onclick: () => {
+          shownSpec = sp.id;
+          const scope = container.querySelector('.spec-scope');
+          if (!scope) return;
+          scope.dataset.show = sp.id;
+          scope.querySelectorAll('[data-spec-btn]').forEach((b) => {
+            const active = b.dataset.specBtn === sp.id;
+            b.classList.toggle('chip-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          sortSubskillRows(scope, sp.id);
+        },
+      }, sp.name)));
+  }
+
+  /** サブスキルの行に、とくいタイプごとの重みを控えておく（並べ替え用。表示順だけの話でデータは変えない） */
+  function subRow(sub, ...cells) {
+    const tr = el('tr', { class: 'sub-row' }, ...cells);
+    const w = {};
+    for (const sp of SPECIALTIES) w[sp.id] = Number(((settings.subskillWeights || {})[sp.id] || {})[sub.id]) || 0;
+    tr.dataset.weights = JSON.stringify(w);
+    return tr;
+  }
+
+  /** 色のグループごとに、今見せているとくいタイプの重みが大きい順へ行を並べ替える。行を動かすだけなので入力途中の値は残る */
+  function sortSubskillRows(scope, specId) {
+    const table = scope.classList.contains('sub-table') ? scope : scope.querySelector('.sub-table');
+    const body = table ? table.querySelector('tbody') : null;
+    if (!body) return;
+    const out = [];
+    let group = [];
+    const flush = () => {
+      group
+        .map((tr, i) => ({ tr, i, w: (JSON.parse(tr.dataset.weights || '{}')[specId]) || 0 }))
+        .sort((a, b) => (b.w - a.w) || (a.i - b.i))
+        .forEach((x) => out.push(x.tr));
+      group = [];
+    };
+    for (const tr of [...body.children]) {
+      if (tr.classList.contains('sub-row')) group.push(tr);
+      else { flush(); out.push(tr); }
+    }
+    flush();
+    body.append(...out);
+  }
+
   function subskillTable() {
     const rows = [
-      el('tr', {}, el('th', {}, 'サブスキル'), ...SPECIALTIES.map((s) => el('th', {}, s.name))),
+      el('tr', {}, el('th', {}, 'サブスキル'), ...SPECIALTIES.map((s) => forSpec(s, el('th', {}, '重み')))),
     ];
     for (const group of RARITY_GROUPS) {
       const list = SUBSKILLS.filter((s) => s.rarity === group.id);
@@ -124,9 +187,9 @@ export async function render(container, params) {
       rows.push(el('tr', { class: 'group' },
         el('th', { colspan: String(SPECIALTIES.length + 1) }, group.label)));
       for (const sub of list) {
-        rows.push(el('tr', {},
+        rows.push(subRow(sub,
           el('th', {}, el('span', { class: 'chip ' + group.chip }, sub.name)),
-          ...SPECIALTIES.map((sp) => cell(
+          ...SPECIALTIES.map((sp) => forSpec(sp, cell(
             `${sp.name} / ${sub.name}`,
             ((settings.subskillWeights || {})[sp.id] || {})[sub.id],
             (n, target) => {
@@ -134,16 +197,16 @@ export async function render(container, params) {
               if (!target.subskillWeights[sp.id]) target.subskillWeights[sp.id] = {};
               target.subskillWeights[sp.id][sub.id] = n;
             }
-          ))
+          )))
         ));
       }
     }
     // rarity 未設定のサブスキルも落とさない
     const rest = SUBSKILLS.filter((s) => !RARITY_GROUPS.some((g) => g.id === s.rarity));
     for (const sub of rest) {
-      rows.push(el('tr', {},
+      rows.push(subRow(sub,
         el('th', {}, el('span', { class: 'chip' }, sub.name)),
-        ...SPECIALTIES.map((sp) => cell(
+        ...SPECIALTIES.map((sp) => forSpec(sp, cell(
           `${sp.name} / ${sub.name}`,
           ((settings.subskillWeights || {})[sp.id] || {})[sub.id],
           (n, target) => {
@@ -151,17 +214,21 @@ export async function render(container, params) {
             if (!target.subskillWeights[sp.id]) target.subskillWeights[sp.id] = {};
             target.subskillWeights[sp.id][sub.id] = n;
           }
-        ))
+        )))
       ));
     }
-    return wtable(...rows);
+    const table = wtable(...rows);
+    table.classList.add('sub-table');
+    sortSubskillRows(table, shownSpec);
+    return table;
   }
 
   function slotTable() {
+    // 枠を縦に並べる（横に5列並べると狭い画面ではみ出すため）
     const slots = [0, 1, 2, 3, 4];
     return wtable(
-      el('tr', {}, el('th', {}, '枠'), ...slots.map((i) => el('th', {}, `枠${i + 1}`))),
-      el('tr', {}, el('th', {}, '重み'), ...slots.map((i) => cell(
+      el('tr', {}, el('th', {}, '枠'), el('th', {}, '重み')),
+      ...slots.map((i) => el('tr', {}, el('th', {}, `枠${i + 1}`), cell(
         `枠${i + 1}`,
         (settings.slotWeights || [])[i],
         (n, target) => {
@@ -174,7 +241,7 @@ export async function render(container, params) {
 
   function natureTable() {
     const rows = [
-      el('tr', {}, el('th', {}, 'ステータス'), ...SPECIALTIES.map((s) => el('th', {}, s.name))),
+      el('tr', {}, el('th', {}, 'ステータス'), ...SPECIALTIES.map((s) => forSpec(s, el('th', {}, '↑ / ↓')))),
     ];
     for (const stat of STATS) {
       rows.push(el('tr', {},
@@ -184,12 +251,12 @@ export async function render(container, params) {
           const up = (table.up || {})[stat.id];
           const down = (table.down || {})[stat.id];
           if (!admin) {
-            return el('td', { class: 'nat' },
+            return forSpec(sp, el('td', { class: 'nat' },
               el('span', { class: 'nat-up' }, '↑' + fmtSigned(up)),
-              ' / ',
-              el('span', { class: 'nat-down' }, '↓' + fmtSigned(down)));
+              el('span', { class: 'nat-sep' }, ' / '),
+              el('span', { class: 'nat-down' }, '↓' + fmtSigned(down))));
           }
-          return el('td', { class: 'nat' },
+          return forSpec(sp, el('td', { class: 'nat' },
             el('span', { class: 'nat-pair' },
               '↑', numInput(`${sp.name} / ${stat.name} 上昇`, up, (n, target) => {
                 ensureNature(target, sp.id).up[stat.id] = n;
@@ -197,7 +264,7 @@ export async function render(container, params) {
               '↓', numInput(`${sp.name} / ${stat.name} 下降`, down, (n, target) => {
                 ensureNature(target, sp.id).down[stat.id] = n;
               })
-            ));
+            )));
         })
       ));
     }
@@ -233,9 +300,10 @@ export async function render(container, params) {
 
   function ingredientWeightTable() {
     const w = settings.ingredientWeights || {};
+    // とくいタイプを縦に並べる（4つを一度に見比べる表なので、レールでは切り替えない）
     return wtable(
-      el('tr', {}, el('th', {}, 'とくいタイプ'), ...SPECIALTIES.map((s) => el('th', {}, s.name))),
-      el('tr', {}, el('th', {}, '効き方（%）'), ...SPECIALTIES.map((sp) => cell(
+      el('tr', {}, el('th', {}, 'とくいタイプ'), el('th', {}, '効き方（%）')),
+      ...SPECIALTIES.map((sp) => el('tr', {}, el('th', {}, sp.name), cell(
         `食材構成の強さ / ${sp.name}`,
         w[sp.id],
         (n, target) => {
@@ -266,21 +334,24 @@ export async function render(container, params) {
 
   function gradeTable() {
     const keys = [
-      ['S', 'S（上位◯%以内）'],
+      ['S', 'S'],
       ['A', 'A'],
       ['B', 'B'],
       ['C', 'C'],
     ];
     return wtable(
-      el('tr', {}, el('th', {}, 'ランク'), el('th', {}, '上位%の上限')),
-      ...keys.map(([k, label]) => el('tr', {},
-        el('th', {}, label),
-        cell(`ランク${k}`, (settings.gradeThresholds || {})[k], (n, target) => {
-          if (!target.gradeThresholds) target.gradeThresholds = {};
-          target.gradeThresholds[k] = n;
-        }, 'pct')
+      el('tr', {}, el('th', {}, 'ランク'), el('th', {}, '上位')),
+      // ランクの文字は月の中にあるので、横には並べない
+      ...keys.map(([k]) => el('tr', {},
+        el('th', {}, el('span', { class: 'grade-th' }, gradeMoon(k, 'sm'))),
+        admin
+          ? cell(`ランク${k}`, (settings.gradeThresholds || {})[k], (n, target) => {
+            if (!target.gradeThresholds) target.gradeThresholds = {};
+            target.gradeThresholds[k] = n;
+          }, 'pct')
+          : el('td', {}, fmt((settings.gradeThresholds || {})[k]) + '%以内')
       )),
-      el('tr', {}, el('th', {}, 'D'), el('td', {}, 'それ以外'))
+      el('tr', {}, el('th', {}, el('span', { class: 'grade-th' }, gradeMoon('D', 'sm'))), el('td', {}, 'それ以外'))
     );
   }
 
@@ -339,33 +410,49 @@ export async function render(container, params) {
     );
   }
 
-  function weightsSection() {
+  /** 重みの表を1つずつ折りたたむ。閉じた状態が既定（管理者モードでは編集するので開いておく） */
+  function fold(title, ...body) {
+    const d = el('details', { class: 'fold' }, el('summary', {}, el('span', { class: 'fold-title' }, title)), ...body);
+    if (admin) d.open = true;
+    return d;
+  }
+
+  // ランクの目安は評価ルールのすぐ下に置く（月の形と「上位◯%以内」の対応が先に分かるように）
+  function gradeSection() {
     return el('section', { class: 'card' },
-      el('h3', {}, 'サブスキルの重み'),
+      el('h3', {}, 'ランクのしきい値'),
+      gradeTable());
+  }
+
+  function weightsSection() {
+    return el('section', { class: 'card spec-scope', dataset: { show: shownSpec } },
+      el('h3', {}, '重みの表'),
+      el('p', { class: 'muted' }, '評価に使っている数字です。見たい表を開いてください。'),
+      fold('サブスキルの重み',
       el('p', { class: 'muted' }, 'とくいタイプごとの、サブスキル1つあたりの価値。'),
-      subskillTable(),
-      el('h3', {}, '枠の重み'),
+      specRail(),
+      subskillTable()),
+      fold('枠の重み',
       el('p', { class: 'muted' }, '枠1〜3は同じ、Lv.70/80で開放される枠4・5は少しだけ低く評価します。'),
-      slotTable(),
-      el('h3', {}, 'せいかく補正'),
+      slotTable()),
+      fold('せいかく補正',
       el('p', { class: 'muted' }, '上がるステータス（↑）と下がるステータス（↓）の加点・減点。サブスキルと同じ0〜100の尺度で、枠1のサブスキル1つ分と同じ倍率で加算します（例: 68 ＝ 枠1に重み68のサブスキルが付いたのと同じ価値）。きのみタイプの食材確率↓が加点なのは、きのみを拾う確率が上がるためです。'),
-      natureTable(),
-      el('h3', {}, '食材の価値'),
+      specRail(),
+      natureTable()),
+      fold('食材の価値',
       el('p', { class: 'muted' },
         '食材1個あたりの汎用価値（0〜100）。特定のレシピ専用ではなく「どの料理編成に移しても使えるか」で付けています。'
         + '価値100の食材1個 ＝ 素点10点 ＝ 枠1に重み10のサブスキルが付いたのと同じ価値です。'),
-      ingredientValueTable(),
-      el('h3', {}, '食材構成の強さ'),
+      ingredientValueTable()),
+      fold('食材構成の強さ',
       el('p', { class: 'muted' },
         'とくいタイプごとに、食材構成の素点を何%効かせるか。きのみ・スキルは食材構成を見ないので0です。'),
-      ingredientWeightTable(),
-      el('h3', {}, '揃いボーナス'),
+      ingredientWeightTable()),
+      fold('揃いボーナス',
       el('p', { class: 'muted' },
         '3枠すべて同じ食材／2枠が同じ食材のときの加点（食材の素点と同じ尺度）。'
         + '汎用寄りの方針なので控えめにしています。'),
-      uniformityTable(),
-      el('h3', {}, 'ランクのしきい値'),
-      gradeTable()
+      uniformityTable())
     );
   }
 
@@ -430,7 +517,7 @@ export async function render(container, params) {
               btn.disabled = false;
             }
           },
-        }, 'オフライン用OCRデータを先に読み込む')
+        }, 'オフライン用OCRデータを', el('wbr'), '先に読み込む')
       )
     );
   }
@@ -594,10 +681,12 @@ export async function render(container, params) {
     container.textContent = '';
     container.append(
       el('div', { class: 'view view-settings' },
+        el('h1', { class: 'page-title' }, '設定'),
         headerSection(),
+        gradeSection(),
+        dataSection(),
         changelogSection(),
         weightsSection(),
-        dataSection(),
         adminSection()
       )
     );

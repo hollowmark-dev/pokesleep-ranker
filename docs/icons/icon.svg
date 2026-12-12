@@ -1,103 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- ポケスリ個体評価のアイコン。夜空の下で眠るオリジナルの丸いモンスター（既存キャラは使わない） -->
+  <!-- ポケスリ個体評価のアイコン。満月の前で丸くなって眠るオリジナルの茶トラ猫（既存キャラは使わない）。
+       色は「月あかりの観測ノート」（夜の藍・月の金・紙のクリーム）にそろえてある -->
   <defs>
-    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="512">
-      <stop offset="0" stop-color="#1e3a5f"/>
-      <stop offset="1" stop-color="#3ac26b"/>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="120" y1="0" x2="392" y2="512">
+      <stop offset="0" stop-color="#343a8c"/>
+      <stop offset="1" stop-color="#1a1f55"/>
     </linearGradient>
-    <radialGradient id="body" cx="0.4" cy="0.35" r="0.75">
-      <stop offset="0" stop-color="#ffcf8a"/>
-      <stop offset="1" stop-color="#ef9a3c"/>
+    <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="296" cy="204" r="225">
+      <stop offset="0.66" stop-color="#f3c655" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#f3c655" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="moon" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#fff9d6"/>
-      <stop offset="1" stop-color="#ffe27a"/>
+    <radialGradient id="moon" cx="0.36" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#fff3bd"/>
+      <stop offset="0.55" stop-color="#f6c644"/>
+      <stop offset="1" stop-color="#e9b136"/>
+    </radialGradient>
+    <radialGradient id="body" cx="0.4" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#f9b56a"/>
+      <stop offset="1" stop-color="#e5832f"/>
     </radialGradient>
     <clipPath id="rounded"><rect x="0" y="0" width="512" height="512" rx="112" ry="112"/></clipPath>
   </defs>
 
   <g clip-path="url(#rounded)">
-    <!-- 背景: 夜空から草原の緑へ -->
-    <rect width="512" height="512" fill="url(#sky)"/>
+    <!-- 背景: 夜のパネルと同じ藍 -->
+    <rect id="bg" width="512" height="512" fill="url(#sky)"/>
     <g id="content">
-    <!-- 星 -->
-    <g fill="#ffffff" opacity="0.9">
-      <circle cx="88" cy="72" r="5"/>
-      <circle cx="150" cy="120" r="3"/>
-      <circle cx="240" cy="58" r="4"/>
-      <circle cx="330" cy="104" r="3"/>
-      <circle cx="452" cy="150" r="4"/>
-      <circle cx="60" cy="176" r="3"/>
-      <path d="M118 136 l6 14 14 6 -14 6 -6 14 -6 -14 -14 -6 14 -6z" opacity="0.85"/>
-    </g>
-    <!-- 三日月 -->
-    <circle cx="410" cy="82" r="46" fill="url(#moon)"/>
-    <circle cx="432" cy="66" r="40" fill="url(#sky)"/>
-    <!-- 草原（下の丘） -->
-    <ellipse cx="256" cy="520" rx="380" ry="150" fill="#2fa85b"/>
-    <ellipse cx="256" cy="540" rx="300" ry="120" fill="#46d27c"/>
+      <!-- 満月（アプリのランクSの月）とにじみ -->
+      <circle cx="296" cy="204" r="225" fill="url(#glow)"/>
+      <circle cx="296" cy="204" r="156" fill="url(#moon)"/>
+      <!-- 星（猫と月から離して少しだけ） -->
+      <g fill="#f5f1e3">
+        <path d="M84 96 l7 17 17 7 -17 7 -7 17 -7 -17 -17 -7 17 -7z"/>
+        <circle cx="62" cy="214" r="6"/>
+        <circle cx="158" cy="52" r="5"/>
+      </g>
 
-    <!-- Zzz（頭の上） -->
-    <g fill="#ffffff" font-family="Arial Rounded MT Bold, Arial, Helvetica, sans-serif" font-weight="900">
-      <text x="196" y="206" font-size="40" transform="rotate(-12 196 206)">z</text>
-      <text x="228" y="176" font-size="54" transform="rotate(-12 228 176)">z</text>
-      <text x="270" y="140" font-size="70" transform="rotate(-12 270 140)">Z</text>
-    </g>
-
-    <!-- 茶トラ猫本体（すやすや） -->
-    <g>
-      <!-- しっぽ（縞つき）: 体の後ろに回す -->
-      <path d="M378 404 q66 -28 46 -84 q-14 -34 -50 -22" fill="none" stroke="#ef9a3c" stroke-width="36" stroke-linecap="round"/>
-      <path d="M378 404 q66 -28 46 -84 q-14 -34 -50 -22" fill="none" stroke="#c9702a" stroke-width="36" stroke-linecap="butt" stroke-dasharray="13 24" stroke-dashoffset="6" opacity="0.85"/>
-      <!-- 耳（三角） -->
-      <path d="M120 300 L132 168 L206 244 Z" fill="#ef9a3c"/>
-      <path d="M134 286 L140 190 L190 246 Z" fill="#f7a8b8"/>
-      <path d="M360 300 L348 168 L274 244 Z" fill="#ef9a3c"/>
-      <path d="M346 286 L340 190 L290 246 Z" fill="#f7a8b8"/>
+      <!-- 茶トラ猫（すやすや）。月の上でも形が分かるよう、夜色のふちを付ける -->
+      <g stroke="#1a1f55" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" fill="#1a1f55">
+        <path d="M384 420 q70 -26 54 -84 q-12 -36 -48 -26" fill="none" stroke-width="60"/>
+        <path d="M118 312 L128 178 L210 250 Z"/>
+        <path d="M366 312 L356 178 L274 250 Z"/>
+        <ellipse cx="242" cy="366" rx="160" ry="126"/>
+      </g>
+      <!-- しっぽ（縞つき） -->
+      <path d="M384 420 q70 -26 54 -84 q-12 -36 -48 -26" fill="none" stroke="#e5832f" stroke-width="40" stroke-linecap="round"/>
+      <path d="M384 420 q70 -26 54 -84 q-12 -36 -48 -26" fill="none" stroke="#b85f1f" stroke-width="40" stroke-dasharray="16 26" stroke-dashoffset="8"/>
+      <!-- 耳 -->
+      <path d="M118 312 L128 178 L210 250 Z" fill="#e5832f"/>
+      <path d="M136 290 L142 206 L192 250 Z" fill="#f4a3a8"/>
+      <path d="M366 312 L356 178 L274 250 Z" fill="#e5832f"/>
+      <path d="M348 290 L342 206 L292 250 Z" fill="#f4a3a8"/>
       <!-- 体 -->
-      <ellipse cx="240" cy="352" rx="150" ry="122" fill="url(#body)"/>
-      <!-- 額の M 模様と背中の縞 -->
-      <g fill="none" stroke="#c9702a" stroke-width="13" stroke-linecap="round" opacity="0.9">
-        <path d="M212 246 q-6 22 -2 44"/>
-        <path d="M240 236 q0 24 0 48"/>
-        <path d="M268 246 q6 22 2 44"/>
-        <path d="M116 346 q-4 26 8 48"/>
-        <path d="M134 322 q-8 30 0 60"/>
-        <path d="M364 346 q4 26 -8 48"/>
-        <path d="M346 322 q8 30 0 60"/>
+      <ellipse cx="242" cy="366" rx="160" ry="126" fill="url(#body)"/>
+      <!-- 額と脇の縞（小さくしても残る太さ） -->
+      <g fill="none" stroke="#b85f1f" stroke-width="18" stroke-linecap="round">
+        <path d="M208 254 q-6 20 -2 40"/>
+        <path d="M242 246 q0 24 0 48"/>
+        <path d="M276 254 q6 20 2 40"/>
+        <path d="M112 352 q-2 28 12 50"/>
+        <path d="M372 352 q2 28 -12 50"/>
       </g>
-      <!-- おなか（白） -->
-      <ellipse cx="240" cy="404" rx="96" ry="62" fill="#fff6e6" opacity="0.95"/>
-      <!-- 口元（白） -->
-      <ellipse cx="240" cy="366" rx="54" ry="34" fill="#fff6e6"/>
+      <!-- おなかと口元（紙のクリーム） -->
+      <ellipse cx="242" cy="424" rx="104" ry="64" fill="#fff6e3"/>
+      <ellipse cx="242" cy="384" rx="58" ry="36" fill="#fff6e3"/>
       <!-- ほっぺ -->
-      <ellipse cx="156" cy="350" rx="22" ry="14" fill="#ff8fa3" opacity="0.75"/>
-      <ellipse cx="324" cy="350" rx="22" ry="14" fill="#ff8fa3" opacity="0.75"/>
+      <ellipse cx="150" cy="372" rx="24" ry="15" fill="#f28a8f" opacity="0.8"/>
+      <ellipse cx="334" cy="372" rx="24" ry="15" fill="#f28a8f" opacity="0.8"/>
       <!-- 閉じた目 -->
-      <path d="M170 316 q26 22 52 0" fill="none" stroke="#3b2a1a" stroke-width="10" stroke-linecap="round"/>
-      <path d="M258 316 q26 22 52 0" fill="none" stroke="#3b2a1a" stroke-width="10" stroke-linecap="round"/>
-      <!-- 鼻と口（ω） -->
-      <path d="M232 352 L248 352 L240 362 Z" fill="#f08a9b"/>
-      <path d="M222 366 q9 12 18 0 q9 12 18 0" fill="none" stroke="#3b2a1a" stroke-width="6" stroke-linecap="round"/>
-      <!-- ひげ -->
-      <g stroke="#3b2a1a" stroke-width="3.5" stroke-linecap="round" opacity="0.6">
-        <path d="M186 362 L126 352"/>
-        <path d="M186 374 L128 384"/>
-        <path d="M294 362 L354 352"/>
-        <path d="M294 374 L352 384"/>
+      <g fill="none" stroke="#1b1f3b" stroke-linecap="round">
+        <path d="M164 332 q28 26 56 0" stroke-width="14"/>
+        <path d="M264 332 q28 26 56 0" stroke-width="14"/>
+        <!-- 鼻と口 -->
+        <path d="M222 384 q10 14 20 0 q10 14 20 0" stroke-width="8"/>
       </g>
+      <path d="M232 366 L252 366 L242 378 Z" fill="#e9737f"/>
       <!-- 前足 -->
-      <ellipse cx="192" cy="458" rx="30" ry="18" fill="#f7b061"/>
-      <ellipse cx="288" cy="458" rx="30" ry="18" fill="#f7b061"/>
-      <g stroke="#c9702a" stroke-width="3" stroke-linecap="round" opacity="0.6">
-        <path d="M184 450 v12"/><path d="M196 449 v13"/>
-        <path d="M280 450 v12"/><path d="M292 449 v13"/>
-      </g>
-      <!-- きのみ（枕元） -->
-      <circle cx="74" cy="466" r="24" fill="#4fb3ff"/>
-      <circle cx="65" cy="457" r="7" fill="#ffffff" opacity="0.6"/>
-      <path d="M74 442 q4 -18 22 -22" fill="none" stroke="#3ac26b" stroke-width="7" stroke-linecap="round"/>
-    </g>
+      <ellipse cx="190" cy="474" rx="34" ry="20" fill="#f3a04e" stroke="#1a1f55" stroke-width="8"/>
+      <ellipse cx="294" cy="474" rx="34" ry="20" fill="#f3a04e" stroke="#1a1f55" stroke-width="8"/>
     </g>
   </g>
 </svg>
