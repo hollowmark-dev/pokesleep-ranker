@@ -1,10 +1,10 @@
 // 個体の判定結果を1枚のPNGカード（1080×1350）に描き、共有／保存する。
-// Canvas 2D だけで描画する（依存ゼロ）。何も保存しない ―― 表示中の設定でその場で計算する。
+// 絵柄は結果のパネルと同じ「夜空に月」。全面を夜のグラデーションにして、月・上位%・内訳を載せる。
+// Canvas 2D だけで描画する（依存ゼロ・Webフォントなし）。何も保存しない ―― 表示中の設定でその場で計算する。
 // iOS Safari では <a download> が信頼できないため io.js と同じく navigator.share を優先する。
 
-import { toast, formatTopPct } from './ui.js';
-import { listIndividuals } from './store.js';
-import { individualScore, scoreBreakdown, grade, rankAmong } from './score/score.js';
+import { toast, formatTopPct, nameParts } from './ui.js';
+import { individualScore, grade } from './score/score.js';
 import { getDistribution } from './score/dist.js';
 import { SPECIALTIES, SUBSKILLS, NATURES, STATS, SUBSKILL_UNLOCK_LEVELS, byId } from './data/gamedata.js';
 import { INGREDIENTS } from './data/ingredients.js';
@@ -20,56 +20,50 @@ const INGREDIENT_BY_ID = byId(INGREDIENTS);
 
 const W = 1080;
 const H = 1350;
-/** 白パネル */
-const PX = 60;
-const PY = 60;
-const PW = W - PX * 2;
-const PH = H - PY * 2 - 30;
-const PANEL_R = 40;
-/** パネル内の本文の左右 */
-const CX = PX + 56;
-const CR = PX + PW - 56;
+/** 本文の左右 */
+const CX = 78;
+const CR = W - 78;
 const CW = CR - CX;
+const MID = W / 2;
 
 const SITE_URL = 'hollowmark-dev.github.io/pokesleep-ranker';
 const APP_NAME = 'ポケスリ個体評価';
 
 /* ── 色 ───────────────────────────────────────────── */
 
-// style.css のライトテーマ（明け方の紙）と同じ色。docs/DESIGN.md 参照
+// style.css の夜のパネル（.night）と同じ色。docs/DESIGN.md 参照
+const CREAM = '#f5f1e3';
+const SOFT = '#c3c7e3';
+const GOLD = '#f6c644';
 const INK = '#1b1f3b';
-const MUTED = '#565b78';
-const LINE = '#e3decf';
-const PAPER = '#fffdf8';
+const UP = '#7fd9a4';
+const DOWN = '#ff9f9f';
 
-// ランクは月の満ち欠けで見せる（style.css の .grade-X と同じ色。lit は光っている割合）
+// ランクは月の満ち欠けで見せる（style.css の .grade-X と同じ色。lit は光っている割合、halo は後ろのにじみの濃さ）
 const MOON_SHADE = '#151a42';
 const GRADE_STYLE = {
-  S: { hi: '#fff3bd', mid: '#f6c644', lo: '#dfa52c', lit: 1, glow: 'rgba(246,198,68,.6)' },
-  A: { hi: '#ffe3d0', mid: '#f7a678', lo: '#e38a58', lit: 0.7, glow: 'rgba(247,166,120,.40)' },
-  B: { hi: '#e6e3ff', mid: '#b3adf5', lo: '#968fe4', lit: 0.5, glow: 'rgba(179,173,245,.30)' },
-  C: { hi: '#e2edf8', mid: '#a9c0d8', lo: '#8da7c3', lit: 0.3, glow: 'rgba(0,0,0,0)' },
-  D: { hi: '#e8e8ee', mid: '#c2c4d0', lo: '#a8aaba', lit: 0.08, glow: 'rgba(0,0,0,0)' },
+  S: { hi: '#fff3bd', mid: '#f6c644', lo: '#dfa52c', lit: 1, glow: '246,198,68', halo: 0.5 },
+  A: { hi: '#ffe3d0', mid: '#f7a678', lo: '#e38a58', lit: 0.7, glow: '247,166,120', halo: 0.34 },
+  B: { hi: '#e6e3ff', mid: '#b3adf5', lo: '#968fe4', lit: 0.5, glow: '179,173,245', halo: 0.3 },
+  C: { hi: '#e2edf8', mid: '#a9c0d8', lo: '#8da7c3', lit: 0.3, glow: '169,192,216', halo: 0.2 },
+  D: { hi: '#e8e8ee', mid: '#c2c4d0', lo: '#a8aaba', lit: 0.08, glow: '194,196,208', halo: 0.14 },
 };
 
-// style.css の .chip-gold / .chip-silver / .chip-white と同じ配色
-const RARITY_PILL = {
-  gold: { bg: '#fbefc9', border: '#dcb443', text: '#6a4e00' },
-  silver: { bg: '#e1ecfb', border: '#8fb3e3', text: '#1f4f87' },
-  white: { bg: '#fffdf8', border: '#bdb8ab', text: '#565b78' },
-};
-const NEUTRAL_PILL = { bg: '#ece8dc', border: '#e3decf', text: '#1b1f3b' };
-const SPECIALTY_PILL = {
-  berry: NEUTRAL_PILL,
-  ingredient: NEUTRAL_PILL,
-  skill: NEUTRAL_PILL,
-  all: NEUTRAL_PILL,
+// サブスキルの色（金・青・白）。夜の地の上で読める明るさにしてある
+const RARITY_INK = {
+  gold: { dot: '#f6c644', text: '#fbe29a', ring: false },
+  silver: { dot: '#8fb7f0', text: '#bcd6fb', ring: false },
+  white: { dot: '#d9dbea', text: '#eceaf4', ring: true },
 };
 
 /* ── フォント ─────────────────────────────────────── */
 
-const FAMILY = 'system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif';
+// style.css の --font / --font-num と同じ並び（端末に入っている書体だけを使う）
+const FAMILY = '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Meiryo", system-ui, sans-serif';
+const NUM_FAMILY = 'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Segoe UI", "Noto Sans JP", system-ui, sans-serif';
 const font = (size, weight = '400') => `${weight} ${size}px ${FAMILY}`;
+/** 数字が主役の所（上位%・ランクの字）に使う */
+const numFont = (size, weight = '900') => `${weight} ${size}px ${NUM_FAMILY}`;
 
 /** サブスキル×せいかくだけの母集団の大きさ（食材構成を含むとこれより大きくなる）。 */
 const BASE_TOTAL = (() => {
@@ -91,25 +85,6 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/** 英数字のかたまりは分割しない。日本語は1文字ずつ折り返せるようにする。 */
-function tokenize(text) {
-  const out = [];
-  let buf = '';
-  for (const ch of String(text)) {
-    if (/[0-9A-Za-z.%+_/-]/.test(ch)) {
-      buf += ch;
-    } else {
-      if (buf) {
-        out.push(buf);
-        buf = '';
-      }
-      out.push(ch);
-    }
-  }
-  if (buf) out.push(buf);
-  return out;
-}
-
 /** 現在の ctx.font で maxWidth に収まるよう末尾を「…」に置き換える。 */
 function ellipsize(ctx, text, maxWidth) {
   const s = String(text);
@@ -125,29 +100,6 @@ function ellipsize(ctx, text, maxWidth) {
   return chars.slice(0, lo).join('') + '…';
 }
 
-/** 現在の ctx.font で折り返した行の配列。maxLines を超える分は最終行に「…」で畳む。 */
-function wrapLines(ctx, text, maxWidth, maxLines = 2) {
-  const tokens = tokenize(text);
-  const lines = [];
-  let cur = '';
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i];
-    const next = cur + t;
-    if (cur !== '' && ctx.measureText(next).width > maxWidth) {
-      lines.push(cur);
-      if (lines.length >= maxLines) {
-        lines[maxLines - 1] = ellipsize(ctx, lines[maxLines - 1] + tokens.slice(i).join(''), maxWidth);
-        return lines;
-      }
-      cur = t;
-    } else {
-      cur = next;
-    }
-  }
-  if (cur !== '') lines.push(cur);
-  return lines.length ? lines : [''];
-}
-
 /** maxWidth に収まるまでフォントサイズを落とす。戻り値は決まったサイズ（ctx.font も設定済み）。 */
 function fitFont(ctx, text, maxWidth, size, weight, min = 16) {
   let s = size;
@@ -157,40 +109,6 @@ function fitFont(ctx, text, maxWidth, size, weight, min = 16) {
     ctx.font = font(s, weight);
   }
   return s;
-}
-
-/**
- * 角丸のピル。segments は [{ text, font, color? }]。
- * 戻り値は描いた幅（横に並べるときの送り量）。
- */
-function drawPill(ctx, x, y, h, segments, style) {
-  const padX = Math.round(h * 0.42);
-  let w = padX * 2;
-  for (const s of segments) {
-    ctx.font = s.font;
-    w += ctx.measureText(s.text).width;
-  }
-  ctx.fillStyle = style.bg;
-  ctx.strokeStyle = style.border;
-  ctx.lineWidth = 2;
-  roundRect(ctx, x, y, w, h, h / 2);
-  ctx.fill();
-  ctx.stroke();
-
-  const prevAlign = ctx.textAlign;
-  const prevBase = ctx.textBaseline;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  let tx = x + padX;
-  for (const s of segments) {
-    ctx.font = s.font;
-    ctx.fillStyle = s.color || style.text;
-    ctx.fillText(s.text, tx, y + h / 2);
-    tx += ctx.measureText(s.text).width;
-  }
-  ctx.textAlign = prevAlign;
-  ctx.textBaseline = prevBase;
-  return w;
 }
 
 function formatInt(n) {
@@ -205,15 +123,15 @@ function formatDate(d) {
   return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
 }
 
-function natureDesc(nature) {
-  if (!nature) return '';
-  if (nature.desc) return nature.desc;
-  if (!nature.up && !nature.down) return '変化なし';
+/** せいかくの上がる・下がるステータスを、色を分けて描けるよう部品にして返す。 */
+function natureParts(nature) {
+  if (!nature) return [];
   const name = (id) => (STAT_BY_ID[id] && STAT_BY_ID[id].name) || id;
   const parts = [];
-  if (nature.up) parts.push(`${name(nature.up)}▲`);
-  if (nature.down) parts.push(`${name(nature.down)}▼`);
-  return parts.join(' ');
+  if (nature.up) parts.push({ text: `▲${name(nature.up)}`, color: UP });
+  if (nature.down) parts.push({ text: `▼${name(nature.down)}`, color: DOWN });
+  if (!parts.length) parts.push({ text: '変化なし', color: SOFT });
+  return parts;
 }
 
 /** アプリアイコン。読めなければ null（アイコン無しで描く）。 */
@@ -232,63 +150,79 @@ function loadIcon() {
 
 /* ── 背景 ─────────────────────────────────────────── */
 
-function drawBackground(ctx) {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  // 夜のパネルと同じ空（上が少し明るい藍、下へ向かって深くなる）
-  g.addColorStop(0, '#2a2f72');
-  g.addColorStop(0.45, '#1d2255');
-  g.addColorStop(1, '#12163a');
+/** 星を置かない場所（文字と月のまわり）。ここに掛かる星は捨てる */
+function starAllowed(x, y, moonY, moonR) {
+  if (y > 900) return false; // 内訳の箱とフッターの上には置かない
+  if (y < 250 && x > 150 && x < W - 150) return false; // 名前・とくいタイプの帯
+  if (Math.hypot(x - MID, y - moonY) < moonR + 70) return false; // 月
+  if (y > 540 && x > 110 && x < W - 110) return false; // 上位%・順位の帯
+  return true;
+}
+
+function drawBackground(ctx, moonY, moonR, st) {
+  // 夜のパネルと同じ空（左上が少し明るい藍、右下へ向かって深くなる）
+  const g = ctx.createLinearGradient(0, 0, W * 0.45, H);
+  g.addColorStop(0, '#363c90');
+  g.addColorStop(0.42, '#1f2460');
+  g.addColorStop(1, '#11153a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // 星。毎回同じ絵になるよう固定シードの線形合同法で散らす
-  let seed = 20260912;
+  // 右上からの淡い光
+  const haze = ctx.createRadialGradient(W * 0.9, -80, 0, W * 0.9, -80, 900);
+  haze.addColorStop(0, 'rgba(92,98,190,.5)');
+  haze.addColorStop(1, 'rgba(92,98,190,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 0, W, H);
+
+  // 月のうしろのにじみ（ランクの色）
+  const glow = ctx.createRadialGradient(MID, moonY, moonR * 0.6, MID, moonY, moonR * 3.1);
+  glow.addColorStop(0, `rgba(${st.glow},${st.halo})`);
+  glow.addColorStop(0.45, `rgba(${st.glow},${st.halo * 0.28})`);
+  glow.addColorStop(1, `rgba(${st.glow},0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, moonY + moonR * 3.2);
+
+  // 星。毎回同じ絵になるよう固定シードの線形合同法で散らし、文字と月に掛かるものは捨てる
+  let seed = 20261212;
   const rnd = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
   ctx.save();
   ctx.fillStyle = '#ffffff';
-  for (let i = 0; i < 70; i++) {
-    const x = rnd() * W;
-    const y = rnd() * H * 0.62;
-    const r = 1.2 + rnd() * 2.4;
-    ctx.globalAlpha = Math.max(0.08, (0.3 + rnd() * 0.6) * (1 - y / (H * 0.7)));
+  let placed = 0;
+  for (let i = 0; i < 600 && placed < 46; i++) {
+    const x = 24 + rnd() * (W - 48);
+    const y = 24 + rnd() * 880;
+    const r = 1.4 + rnd() * 2.6;
+    const a = 0.35 + rnd() * 0.55;
+    if (!starAllowed(x, y, moonY, moonR)) continue;
+    placed++;
+    ctx.globalAlpha = a * (1 - (y / 900) * 0.45);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+    // 大きめの星には十字のきらめきを足す
+    if (r > 3.3) {
+      ctx.globalAlpha *= 0.55;
+      ctx.fillRect(x - r * 3, y - 0.8, r * 6, 1.6);
+      ctx.fillRect(x - 0.8, y - r * 3, 1.6, r * 6);
+    }
   }
   ctx.restore();
 }
 
-function drawPanel(ctx) {
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.30)';
-  ctx.shadowBlur = 46;
-  ctx.shadowOffsetY = 14;
-  ctx.fillStyle = PAPER;
-  roundRect(ctx, PX, PY, PW, PH, PANEL_R);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawGradeBadge(ctx, x, y, size, g) {
+/** ランクの月。中心 (mx, my)・半径 r。満ち欠けの形はアプリの月バッジと同じ */
+function drawMoon(ctx, mx, my, r, g) {
   const st = GRADE_STYLE[g] || GRADE_STYLE.D;
-  const r = size / 2;
-  const mx = x + r;
-  const my = y + r;
+  const size = r * 2;
 
-  // 夜色の台（紙の上でも、欠けた側が月の形に見えるように）
-  ctx.fillStyle = '#12163a';
-  ctx.beginPath();
-  ctx.arc(mx, my, r + 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 月の本体（左上から光が当たる）。ランクに応じた色のにじみを後ろに置く
+  // 月の本体（左上から光が当たる）
   ctx.save();
-  ctx.shadowColor = st.glow;
-  ctx.shadowBlur = 44;
-  const gr = ctx.createRadialGradient(x + size * 0.34, y + size * 0.28, 0, mx, my, r * 1.15);
+  ctx.shadowColor = `rgba(${st.glow},${Math.min(0.9, st.halo + 0.3)})`;
+  ctx.shadowBlur = st.lit >= 0.5 ? 70 : 36;
+  const gr = ctx.createRadialGradient(mx - r * 0.32, my - r * 0.44, 0, mx, my, r * 1.15);
   gr.addColorStop(0, st.hi);
   gr.addColorStop(0.55, st.mid);
   gr.addColorStop(1, st.lo);
@@ -310,21 +244,26 @@ function drawGradeBadge(ctx, x, y, size, g) {
     ctx.fill();
   }
 
+  // 細い輪郭（新月に近い月でも、夜空の上で円が分かるように）
+  ctx.strokeStyle = st.lit >= 0.5 ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.34)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(mx, my, r - 1.5, 0, Math.PI * 2);
+  ctx.stroke();
+
   // 文字は光と影の両方に掛かるので、反対色のふちを付ける
   const dark = st.lit >= 0.5;
-  ctx.font = font(Math.round(size * 0.5), '900');
+  ctx.font = numFont(Math.round(size * 0.5));
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.round(size * 0.05);
   ctx.strokeStyle = dark ? st.hi : MOON_SHADE;
-  ctx.strokeText(g || '—', x + size / 2, y + size / 2 + 4);
-  ctx.fillStyle = dark ? INK : '#f5f1e3';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(g || '—', x + size / 2, y + size / 2 + 4);
+  ctx.strokeText(g || '—', mx, my + size * 0.02);
+  ctx.fillStyle = dark ? INK : CREAM;
+  ctx.fillText(g || '—', mx, my + size * 0.02);
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'alphabetic';
 }
 
 /* ── データ収集 ───────────────────────────────────── */
@@ -342,23 +281,6 @@ async function collect(ind, settings) {
   const rankInAll = dist ? dist.rank(score) : null;
   const total = dist ? dist.total : null;
 
-  let breakdown = null;
-  try {
-    breakdown = scoreBreakdown(ind, settings);
-  } catch (e) {
-    breakdown = null;
-  }
-
-  // 同じとくいタイプの手持ち内順位（2件以上あるときだけ）
-  let handRank = null;
-  try {
-    const all = await listIndividuals();
-    const same = (all || []).filter((i) => i && i.specialty === ind.specialty);
-    if (same.length > 1) handRank = rankAmong(same, ind, settings);
-  } catch (e) {
-    handRank = null;
-  }
-
   return {
     score,
     topPct,
@@ -367,12 +289,34 @@ async function collect(ind, settings) {
     grade: topPct != null ? grade(topPct, settings) : null,
     // 母集団に食材構成が畳み込まれていれば、サブスキル×せいかくだけの数より必ず多い
     withIngredients: total != null && total > BASE_TOTAL,
-    breakdown,
-    handRank,
   };
 }
 
 /* ── 本体 ─────────────────────────────────────────── */
+
+/** 中央ぞろえで1行描く（幅に入らなければ字を小さくし、それでも入らなければ「…」で畳む） */
+function centerText(ctx, text, y, size, weight, color, maxWidth = CW, min = 22) {
+  fitFont(ctx, text, maxWidth, size, weight, min);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = color;
+  ctx.fillText(ellipsize(ctx, text, maxWidth), MID, y);
+  ctx.textAlign = 'left';
+}
+
+/** 色のちがう部品を左から続けて描く。入りきらない部品は「…」で畳む。戻り値は描いた右端 */
+function drawRun(ctx, x, y, maxRight, segments) {
+  let tx = x;
+  for (const s of segments) {
+    ctx.font = s.font;
+    const room = maxRight - tx;
+    if (room <= 20) break;
+    const text = ellipsize(ctx, s.text, room);
+    ctx.fillStyle = s.color;
+    ctx.fillText(text, tx, y);
+    tx += ctx.measureText(text).width + (s.gap != null ? s.gap : 0);
+  }
+  return tx;
+}
 
 /**
  * 判定結果カードを描いた canvas を返す（1080×1350）。
@@ -390,155 +334,198 @@ export async function renderResultCard(ind, settings) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('canvas を初期化できませんでした');
 
-  drawBackground(ctx);
-  drawPanel(ctx);
+  const st = GRADE_STYLE[data.grade] || GRADE_STYLE.D;
+  const moonY = 404;
+  const moonR = 122;
+  drawBackground(ctx, moonY, moonR, st);
 
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-
-  let y = PY + 62;
-
-  /* 見出し: 種族名（ニックネーム） */
-  const base = ind.speciesName || ind.species || '（種族未設定）';
-  const title = ind.nickname ? `${base}（${ind.nickname}）` : base;
-  const nameSize = fitFont(ctx, title, CW, 62, '800', 32);
-  ctx.fillStyle = INK;
-  ctx.fillText(ellipsize(ctx, title, CW), CX, y);
-  y += nameSize + 20;
-
-  /* とくいタイプ・Lv・SP */
-  const chipH = 46;
-  const specMeta = SPECIALTY_BY_ID[ind.specialty];
-  let cx = CX;
-  if (specMeta) {
-    cx += drawPill(ctx, cx, y, chipH, [{ text: specMeta.name, font: font(26, '800') }], SPECIALTY_PILL[ind.specialty] || NEUTRAL_PILL) + 10;
-  }
-  cx += drawPill(ctx, cx, y, chipH, [{ text: ind.level != null ? `Lv.${ind.level}` : 'Lv.—', font: font(25, '700') }], NEUTRAL_PILL) + 10;
-  drawPill(ctx, cx, y, chipH, [{ text: ind.sp != null ? `SP ${formatInt(ind.sp)}` : 'SP —', font: font(25, '700') }], NEUTRAL_PILL);
-  y += chipH + 26;
-
-  /* ヒーロー: ランクバッジ ＋ 上位% */
-  const badgeSize = 200;
-  drawGradeBadge(ctx, CX, y, badgeSize, data.grade);
-  const hx = CX + badgeSize + 36;
-  const hw = CR - hx;
-
-  ctx.font = font(34, '700');
-  const labelW = ctx.measureText('上位').width + 16;
-  const pctText = data.topPct != null ? formatTopPct(data.topPct) : '—';
-  const pctSize = fitFont(ctx, pctText, hw - labelW, 94, '800', 40);
   ctx.textBaseline = 'alphabetic';
-  ctx.font = font(34, '700');
-  ctx.fillStyle = MUTED;
-  ctx.fillText('上位', hx, y + 92);
-  ctx.font = font(pctSize, '800');
-  ctx.fillStyle = INK;
-  ctx.fillText(pctText, hx + labelW, y + 92);
-  ctx.textBaseline = 'top';
 
-  ctx.font = font(34, '700');
-  ctx.fillStyle = INK;
+  /* だれの結果か: 呼び名（あれば）＋種族名。かっこ書きのフォルム名は小さい行へ */
+  const species = nameParts(ind.speciesName || ind.species || '');
+  const mainName = ind.nickname || species.main || '（種族未設定）';
+  const subName = ind.nickname ? (species.main + species.sub) : species.sub;
+  centerText(ctx, mainName, 128, 64, '800', CREAM, CW - 40, 36);
+  let metaY = 186;
+  if (subName) {
+    centerText(ctx, subName, 180, 32, '600', SOFT, CW - 40, 22);
+    metaY = 230;
+  }
+  const specMeta = SPECIALTY_BY_ID[ind.specialty];
+  const metaParts = [];
+  if (specMeta) metaParts.push(specMeta.name + 'タイプ');
+  if (ind.level != null) metaParts.push(`Lv.${ind.level}`);
+  if (metaParts.length) centerText(ctx, metaParts.join(' ・ '), metaY, 30, '700', GOLD, CW - 40, 22);
+
+  /* 主役: ランクの月 */
+  drawMoon(ctx, MID, moonY, moonR, data.grade);
+
+  /* 上位 X% */
+  centerText(ctx, '上位', 612, 40, '700', SOFT);
+  const pctText = data.topPct != null ? formatTopPct(data.topPct) : '—';
+  const hasUnit = /%$/.test(pctText);
+  const numText = hasUnit ? pctText.slice(0, -1) : pctText;
+  let numSize = 212;
+  let numW = 0;
+  let unitW = 0;
+  for (;;) {
+    ctx.font = numFont(numSize);
+    numW = ctx.measureText(numText).width;
+    ctx.font = numFont(Math.round(numSize * 0.42));
+    unitW = hasUnit ? ctx.measureText('%').width + numSize * 0.04 : 0;
+    if (numW + unitW <= CW - 20 || numSize <= 90) break;
+    numSize -= 4;
+  }
+  const numBase = 612 + 36 + Math.round(numSize * 0.76);
+  const numX = MID - (numW + unitW) / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(8,10,40,.45)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 6;
+  ctx.fillStyle = CREAM;
+  ctx.font = numFont(numSize);
+  ctx.fillText(numText, numX, numBase);
+  if (hasUnit) {
+    ctx.font = numFont(Math.round(numSize * 0.42));
+    ctx.fillText('%', numX + numW + numSize * 0.04, numBase);
+  }
+  ctx.restore();
+
+  /* N位 / 全 M パターン */
   const rankText =
     data.rankInAll != null && data.total != null
       ? `${formatInt(data.rankInAll)}位 / 全 ${formatInt(data.total)} パターン`
       : '—';
-  ctx.fillText(ellipsize(ctx, rankText, hw), hx, y + 112);
-
-  ctx.font = font(23, '400');
-  ctx.fillStyle = MUTED;
+  centerText(ctx, rankText, 858, 38, '700', CREAM, CW - 40, 26);
   const note = data.withIngredients
     ? 'サブスキル×せいかく×食材構成の全パターン中'
     : 'サブスキル×せいかくの全パターン中';
-  const noteLines = wrapLines(ctx, note, hw, 2);
-  noteLines.forEach((ln, i) => ctx.fillText(ln, hx, y + 162 + i * 30));
+  centerText(ctx, note, 900, 24, '500', SOFT, CW - 40, 18);
 
-  y += Math.max(badgeSize, 162 + noteLines.length * 30) + 48;
-
-  /* サブスキル */
-  ctx.font = font(25, '800');
-  ctx.fillStyle = MUTED;
-  ctx.fillText('サブスキル', CX, y);
-  y += 38;
-
+  /* 内訳の箱: サブスキル5つ（2列）・せいかく・食材（分かっている枠だけ） */
   const subs = Array.isArray(ind.subskills) ? ind.subskills : [];
   const unlocks =
     Array.isArray(ind.subskillUnlockLevels) && ind.subskillUnlockLevels.length === 5
       ? ind.subskillUnlockLevels
       : SUBSKILL_UNLOCK_LEVELS;
-  const rowH = 56;
-  for (let i = 0; i < 5; i++) {
-    const meta = subs[i] ? SUBSKILL_BY_ID[subs[i]] : null;
-    const style = meta && RARITY_PILL[meta.rarity] ? RARITY_PILL[meta.rarity] : RARITY_PILL.white;
-    const lv = unlocks[i] != null ? `Lv.${unlocks[i]}` : 'Lv.—';
-    drawPill(
-      ctx,
-      CX,
-      y,
-      rowH,
-      [
-        { text: `枠${i + 1} ${lv}`, font: font(22, '600') },
-        { text: `　${meta ? meta.name : '—'}`, font: font(27, '800') },
-      ],
-      style
-    );
-    y += rowH + 12;
-  }
-  y += 26;
-
-  /* せいかく・食材・手持ち順位 */
-  const lineFont = font(25, '600');
-  const lineGap = 34;
-  const infoLine = (label, value) => {
-    ctx.font = lineFont;
-    const lines = wrapLines(ctx, `${label}: ${value}`, CW, 2);
-    for (const ln of lines) {
-      ctx.fillStyle = INK;
-      ctx.fillText(ln, CX, y);
-      y += lineGap;
-    }
-    y += 9;
-  };
-
   const natureMeta = ind.nature ? NATURE_BY_ID[ind.nature] : null;
-  infoLine('せいかく', natureMeta ? `${natureMeta.name}（${natureDesc(natureMeta)}）` : '—');
-
   const ingText = (Array.isArray(ind.ingredients) ? ind.ingredients : [])
     .filter((e) => e && e.ing)
-    .map((e) => `${(INGREDIENT_BY_ID[e.ing] && INGREDIENT_BY_ID[e.ing].name) || e.ing}×${e.count != null ? e.count : '?'}`)
-    .join(' / ');
-  if (ingText) infoLine('食材', ingText);
+    .map((e) => `${(INGREDIENT_BY_ID[e.ing] && INGREDIENT_BY_ID[e.ing].name) || e.ing}${e.count != null ? '×' + e.count : ''}`)
+    .join('  ');
+  const extraLines = (natureMeta ? 1 : 0) + (ingText ? 1 : 0);
 
-  if (data.handRank && specMeta) {
-    infoLine('手持ち', `${specMeta.name}タイプで ${data.handRank.rank}/${data.handRank.total}位`);
-  }
-
-  /* フッター */
-  const fy = PY + PH - 130;
-  ctx.strokeStyle = LINE;
+  const boxX = 60;
+  const boxW = W - boxX * 2;
+  const rowH = 46;
+  const boxH = 30 + rowH * 3 + (extraLines ? 22 + extraLines * 44 : 0) + 18;
+  const boxTop = 920;
+  // 箱は順位の行とフッターの間の中央に置く（行が少ないときに下が空きすぎないように）
+  const boxY = Math.round(boxTop + Math.max(0, (1232 - 24 - boxTop - boxH) / 2));
+  // せいかく・食材の行まであると箱が下に伸びるので、フッターは箱の下に必ず22px空けて置く（下端は1350に収まる）
+  const footerTop = Math.min(1262, Math.max(1232, boxY + boxH + 22));
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(CX, fy);
-  ctx.lineTo(CR, fy);
+  roundRect(ctx, boxX, boxY, boxW, boxH, 34);
+  ctx.fill();
   ctx.stroke();
 
-  const iy = fy + 26;
-  if (icon) ctx.drawImage(icon, CX, iy, 64, 64);
-  const tx = CX + (icon ? 64 + 18 : 0);
-  ctx.font = font(30, '800');
-  ctx.fillStyle = INK;
-  ctx.fillText(APP_NAME, tx, iy + 4);
+  const padX = 38;
+  const colGap = 30;
+  const colW = (boxW - padX * 2 - colGap) / 2;
+  for (let i = 0; i < 5; i++) {
+    const meta = subs[i] ? SUBSKILL_BY_ID[subs[i]] : null;
+    const ink = meta && RARITY_INK[meta.rarity] ? RARITY_INK[meta.rarity] : RARITY_INK.white;
+    const x = boxX + padX + (i % 2) * (colW + colGap);
+    const y = boxY + 30 + Math.floor(i / 2) * rowH + 34;
+    // 色の点（白は中空の輪）
+    ctx.beginPath();
+    ctx.arc(x + 9, y - 10, 8, 0, Math.PI * 2);
+    if (ink.ring) {
+      ctx.strokeStyle = ink.dot;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = ink.dot;
+      ctx.fill();
+    }
+    // 開放レベルは小さく右端へ。名前は残りの幅に収める
+    const lv = unlocks[i] != null ? `Lv.${unlocks[i]}` : '';
+    ctx.font = font(20, '600');
+    const lvW = lv ? ctx.measureText(lv).width : 0;
+    ctx.fillStyle = SOFT;
+    ctx.textAlign = 'right';
+    if (lv) ctx.fillText(lv, x + colW, y);
+    ctx.textAlign = 'left';
+    const nameMax = colW - 30 - lvW - 12;
+    const label = meta ? meta.name : '—';
+    fitFont(ctx, label, nameMax, 28, '700', 22);
+    ctx.fillStyle = meta ? ink.text : SOFT;
+    ctx.fillText(ellipsize(ctx, label, nameMax), x + 30, y);
+  }
+
+  if (extraLines) {
+    let ly = boxY + 30 + rowH * 3 + 8;
+    ctx.strokeStyle = 'rgba(255,255,255,.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(boxX + padX, ly);
+    ctx.lineTo(boxX + boxW - padX, ly);
+    ctx.stroke();
+    ly += 44;
+    const left = boxX + padX;
+    const right = boxX + boxW - padX;
+    const labelFont = font(22, '700');
+    const labelW = 112;
+    if (natureMeta) {
+      ctx.font = labelFont;
+      ctx.fillStyle = SOFT;
+      ctx.fillText('せいかく', left, ly);
+      drawRun(ctx, left + labelW, ly, right, [
+        { text: natureMeta.name, font: font(28, '800'), color: CREAM, gap: 22 },
+        ...natureParts(natureMeta).map((p) => ({ text: p.text, font: font(24, '700'), color: p.color, gap: 16 })),
+      ]);
+      ly += 42;
+    }
+    if (ingText) {
+      ctx.font = labelFont;
+      ctx.fillStyle = SOFT;
+      ctx.fillText('食材', left, ly);
+      fitFont(ctx, ingText, right - left - labelW, 26, '700', 20);
+      ctx.fillStyle = CREAM;
+      ctx.fillText(ellipsize(ctx, ingText, right - left - labelW), left + labelW, ly);
+    }
+  }
+
+  /* フッター: アイコン・アプリ名・評価ルールの版と日付・URL */
+  const iy = footerTop + 6;
+  const iconSize = 72;
+  if (icon) {
+    ctx.save();
+    roundRect(ctx, CX, iy, iconSize, iconSize, 17);
+    ctx.clip();
+    ctx.drawImage(icon, CX, iy, iconSize, iconSize);
+    ctx.restore();
+  }
+  const tx = CX + (icon ? iconSize + 20 : 0);
+  ctx.font = font(31, '800');
+  ctx.fillStyle = CREAM;
+  ctx.fillText(APP_NAME, tx, iy + 32);
   const appNameRight = tx + ctx.measureText(APP_NAME).width;
 
   const version = (settings && settings.weightsVersion) || DEFAULT_SETTINGS.weightsVersion || '—';
-  ctx.font = font(22, '400');
-  ctx.fillStyle = MUTED;
-  ctx.fillText(`評価ルール v${version} ・ ${formatDate(new Date())}`, tx, iy + 42);
+  ctx.font = font(21, '500');
+  ctx.fillStyle = SOFT;
+  ctx.fillText(`評価ルール v${version} ・ ${formatDate(new Date())}`, tx, iy + 64);
 
-  // アプリ名の右に残った幅にURLを右寄せ（足りなければ省略）
+  // URLは右下に小さく
   ctx.textAlign = 'right';
-  ctx.font = font(22, '600');
-  ctx.fillStyle = MUTED;
-  ctx.fillText(ellipsize(ctx, SITE_URL, CR - appNameRight - 24), CR, iy + 10);
+  ctx.font = font(19, '500');
+  ctx.globalAlpha = 0.8;
+  ctx.fillText(ellipsize(ctx, SITE_URL, CR - appNameRight - 24), CR, iy + 30);
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
 
   return canvas;

@@ -2434,3 +2434,123 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }
   cursor: pointer;
 }
 .suggest-item:hover { border-color: var(--accent); }
+
+/* ── 設定: 詰めた表（7回目の直し） ───────────────────
+   1項目1行の縦長の表をやめ、名前と値を1行にした2列の表・横1列の帯にする */
+
+/* 2列の表。名前は左、値は右（数字は等幅） */
+.wgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s5);
+}
+.wgrid-1 { grid-template-columns: minmax(0, 1fr); }
+/* 順位のある表は、左の列を上から下へ読んでから右の列へ */
+.wgrid-flow { display: block; columns: 2; column-gap: var(--s5); }
+
+.wg-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 34px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+.wg-name {
+  min-width: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.wg-name.sk, .wg-name .sk { white-space: normal; align-items: baseline; }
+.wg-name .sk::before { transform: translateY(-1px); }
+.wg-val {
+  flex: none;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
+/* 色のグループ（金・青・白）の見出し */
+.wg-group { display: flex; flex-direction: column; gap: var(--s1); }
+.wg-group + .wg-group { margin-top: var(--s3); }
+.wg-group > .chip { align-self: flex-start; min-height: 24px; height: 24px; font-size: var(--fs-cap); }
+.sub-table { display: flex; flex-direction: column; }
+
+/* 横1列の帯（枠の重み・ランクのしきい値・食材構成の強さ・揃いボーナス） */
+.wstrip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+.wg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--s2) 2px;
+  text-align: center;
+}
+.wg-tile + .wg-tile { border-left: 1px solid var(--line); }
+.wg-head { font-size: var(--fs-cap); font-weight: 700; color: var(--ink-2); line-height: 1.4; white-space: nowrap; }
+.grade-strip .wg-tile { gap: var(--s1); padding: var(--s3) 2px var(--s2); }
+.grade-strip .wg-head { display: grid; place-items: center; }
+.wg-rest { font-family: inherit; font-size: var(--fs-cap); line-height: 24px; color: var(--ink-2); }
+
+/* せいかく補正: ▲と▼の点を右に並べる */
+.nat { display: inline-flex; align-items: center; gap: var(--s3); }
+.nat > .nat-up, .nat > .nat-down { min-width: 3.2em; text-align: right; }
+
+/* 説明は1行＋「くわしく」 */
+.explain { display: flex; flex-direction: column; }
+.explain > p { margin: 0; }
+.explain > .more > summary { min-height: 32px; font-size: var(--fs-cap); color: var(--ink-2); }
+.explain > .more > p { margin: 0 0 var(--s1); }
+.fold > summary { min-height: 48px; }
+
+/* 管理者モード: 入力欄が入るので、こまを少し広く取る */
+.is-admin .wg-cell { min-height: 52px; }
+.is-admin input.wcell:not([type="hidden"]) { flex: none; width: 4.4em; padding: 6px; }
+.is-admin .wg-tile input.wcell:not([type="hidden"]) { width: calc(100% - 6px); min-width: 0; padding: 6px 2px; text-align: center; }
+.is-admin .nat-pair { gap: var(--s1); }
+.is-admin .nat > .nat-up, .is-admin .nat > .nat-down { min-width: 0; }
+@media (max-width: 479px) {
+  /* 名前＋入力欄は2列に入りきらないので、管理者モードの狭い画面だけ1列にする */
+  .is-admin .wgrid-flow { columns: 1; }
+}
+
+/* 設定「データ」: 書き出し・読み込みは横に2つ並べる */
+.data-row { flex-wrap: nowrap; }
+.data-row > .btn { flex: 1 1 0; min-width: 0; padding-left: var(--s2); padding-right: var(--s2); font-size: 14px; white-space: nowrap; }
+.view-settings .card > h3 + p.small { margin-top: calc(var(--s1) * -1); }
+
+/* 更新履歴の「これより前の更新」は、少し詰めて並べる */
+.changelog-older .changelog-items { font-size: var(--fs-sm); line-height: 1.6; }
+.changelog-older .changelog-items li + li { margin-top: 2px; }
+
+/* サブスキルの表は、色の見出しと文字色で色が分かるので点を省き、名前を1行に収める */
+.wgrid-flow { column-gap: var(--s3); }
+.sub-grid .sk::before { display: none; }
+.sub-grid .wg-name, .sub-grid .wg-name .sk { font-size: 12px; font-weight: 700; letter-spacing: -0.01em; }
+.sub-grid .wg-name .sk { display: inline; }
+
+/* 詳細「手持ちの中の順位」: 2つの順位を横に並べる（小さい見出しの下に数字）。狭い画面は今までどおり縦 */
+@media (min-width: 360px) {
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat-grid > .stat { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; padding: var(--s3); }
+  .stat-grid > .stat:only-child { grid-column: 1 / -1; }
+}
+
+/* 詳細「内訳」: 行の上下を少し詰める */
+.bd-row { padding: 7px 0 6px; gap: 6px var(--s2); }
