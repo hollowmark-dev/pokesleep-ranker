@@ -1,6 +1,6 @@
 {
   "name": "ポケスリ個体評価",
-  "short_name": "個体評価",
+  "short_name": "ポケスリ個体評価",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
