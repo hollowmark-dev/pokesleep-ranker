@@ -81,11 +81,11 @@ SPEC.md の方針どおり、**OCRで実際に読めた解放レベルがあれ�
 
 ---
 
-## 5. ポケモン一覧（`SPECIES`）— 255件
+## 5. ポケモン一覧（`SPECIES`）— 258件
 
 | 項目 | 結果 |
 |---|---|
-| 件数 | 255件（きのみ72 / 食材89 / スキル92 / オール2）※2026-12-11 時点 |
+| 件数 | 258件（きのみ72 / 食材89 / スキル95 / オール2）※2026-12-25 時点 |
 | 主出典 | ポケモンスリープ個体値チェッカー「ポケモン一覧表」 <https://www.pokemonsleepdaifuku.com/ポケモン一覧表/> |
 | 突き合わせ | Serebii "List of Pokémon in Pokémon Sleep" <https://www.serebii.net/pokemonsleep/pokemon.shtml><br>ポケらく「登場ポケモン一覧」 <https://pokemongo-raku.com/post72362><br>Game8「登場ポケモン一覧」 <https://game8.jp/pokemonsleep/541807> |
 
@@ -196,3 +196,19 @@ SPEC.md の方針どおり、**OCRで実際に読めた解放レベルがあれ�
   https://game8.jp/pokemonsleep/845306 、 https://game8.jp/pokemonsleep/845372 、
   https://www.serebii.net/pokemonsleep/pokemon/hisuiangrowlithe.shtml 、
   https://wikiwiki.jp/poke_sleep/ユキノオー 、 https://www.serebii.net/pokemonsleep/pokemon/abomasnow.shtml
+
+## 2026-12-25 追記: ユキハミ・モスノウ・ホリデーリオル
+
+- 2026-12-21 実装（イベント「ホリデー2026」）。Wiki「ポケモンの一覧」（2026-12-21 更新、260行）と species.js を突き合わせ、不足はこの3匹だけ。
+- 3匹とも **とくいはスキル**。メインスキルは ユキハミ・モスノウ＝げんきオールS、ホリデーリオル＝おてつだいカバーS（どちらも登録済み）。
+- 食材（個数は法則の計算値とも一致）
+  - ユキハミ・モスノウ: 枠1 めざましコーヒー×1／枠2 コーヒー×2・ひとくちナッツ×3／枠3 コーヒー×4・ナッツ×5・あまいミツ×5
+  - ホリデーリオル: 枠1 ひとくちナッツ×1／枠2 ナッツ×2・ほっこりポテト×2／枠3 ナッツ×4・ポテト×3・とくせんエッグ×4（通常のリオルとは別）
+- **ソースの食い違い**: ユキハミ・モスノウの枠1を Serebii だけが「リラックスカカオ」としている。
+  Wiki・Game8・nitoyon/pokesleep-tool・SleepAPI の4つが「めざましコーヒー」で一致したのでコーヒーを採用した。
+- ついでに全種族のとくい・食材・個数を nitoyon/pokesleep-tool の公開データ（pokemon.json）と機械で突き合わせた。
+  照合できた種族にずれは無し。ミュウ・ダークライは先方の表記が特殊、バケッチャ系・ストリンダーは名前の対応が取れず未照合。
+- 出典: https://wikiwiki.jp/poke_sleep/ユキハミ 、 https://wikiwiki.jp/poke_sleep/モスノウ 、 https://wikiwiki.jp/poke_sleep/リオル(ホリデー) 、
+  https://game8.jp/pokemonsleep/853402 、 https://game8.jp/pokemonsleep/853412 、
+  https://www.serebii.net/pokemonsleep/pokemon/snom.shtml 、 https://www.serebii.net/pokemonsleep/pokemon/riolu.shtml 、
+  https://github.com/nitoyon/pokesleep-tool 、 https://github.com/SleepAPI/SleepAPI

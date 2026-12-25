@@ -9,6 +9,7 @@
 // - ムウマ・ムウマージは 2026-10-26 実装（スキルとくい）。
 // - モンメン・エルフーンは 2026-11-16 実装（食材とくい、新食材ひとくちナッツを拾う）。
 // - ガーディ・ウインディ（ヒスイのすがた）は 2026-12-07 実装（スキルとくい）。
+// - ユキハミ・モスノウ・ホリデーリオルは 2026-12-21 実装（いずれもスキルとくい）。
 // - ピカチュウのハロウィン衣装は年次で複数バリエーション（オレンジ／パープル）があるが、
 //   いずれも とくい＝きのみ のため 1エントリにまとめ、別表記を aliases に入れてある。
 // - 以下はソースにより記載が割れる／確認できなかったため収録していない:
@@ -209,6 +210,7 @@ export const SPECIES = [
   { id: 'pinpuku', name: 'ピンプク', specialty: 'ingredient', aliases: [] },
   { id: 'mikaruge', name: 'ミカルゲ', specialty: 'ingredient', aliases: [] },
   { id: 'rioru', name: 'リオル', specialty: 'skill', aliases: [] },
+  { id: 'rioru_holiday', name: 'ホリデーリオル', specialty: 'skill', aliases: ['リオル(ホリデー)'] },
   { id: 'rukario', name: 'ルカリオ', specialty: 'skill', aliases: [] },
   { id: 'gureguru', name: 'グレッグル', specialty: 'ingredient', aliases: [] },
   { id: 'dokuroggu', name: 'ドクロッグ', specialty: 'ingredient', aliases: [] },
@@ -270,6 +272,8 @@ export const SPECIES = [
   { id: 'erezun', name: 'エレズン', specialty: 'skill', aliases: [] },
   { id: 'sutorinda_low', name: 'ストリンダー（ローなすがた）', specialty: 'skill', aliases: ['ストリンダー'] },
   { id: 'sutorinda_high', name: 'ストリンダー（ハイなすがた）', specialty: 'skill', aliases: [] },
+  { id: 'yukihami', name: 'ユキハミ', specialty: 'skill', aliases: [] },
+  { id: 'mosunou', name: 'モスノウ', specialty: 'skill', aliases: [] },
 
   // --- パルデア ---
   { id: 'nyaoha', name: 'ニャオハ', specialty: 'ingredient', aliases: [] },
