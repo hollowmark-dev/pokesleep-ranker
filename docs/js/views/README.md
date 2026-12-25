@@ -21,7 +21,7 @@
 1. `store.getIndividual(id)` が見つからなければ `toast` を出して `navigate('#/')` で一覧へ戻す。
 2. `score/score.js` の `individualScore` → `score/dist.js` の `getDistribution(specialty, settings)` →
    `dist.topPct(score)` / `dist.rank(score)` / `dist.total` の順でヘッドライン（グレード・上位%・順位/全パターン数）を出す。
-3. 「蓄積内の順位」は `score.rankAmong(list, ind, settings)` を、同じとくいタイプの一覧・同じ種族の一覧の
+3. 「蓄積内の順位」は `dist.rankByTopPct(list, ind, settings)`（上位%で比べる） を、同じとくいタイプの一覧・同じ種族の一覧の
    2パターンで呼ぶ（`ind` 自身を含む配列を渡す）。
 4. 「内訳」は `score.scoreBreakdown(ind, settings)` を使うが、契約上の戻り値の形（配列か、
    `{slots, naturePoints}` のようなオブジェクトか）が SPEC.md 上厳密には確定していないため、

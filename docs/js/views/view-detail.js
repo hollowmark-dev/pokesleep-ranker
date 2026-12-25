@@ -5,10 +5,11 @@ import { navigate } from '../app.js';
 import { getIndividual, listIndividuals, deleteIndividual } from '../store.js';
 import { getSettings } from '../settings.js';
 import {
-  individualScore, scoreBreakdown, natureScore, grade, rankAmong,
+  individualScore, scoreBreakdown, natureScore, grade, hasFixedNature,
   ingredientScore, ingredientPoints, ingredientCombos,
 } from '../score/score.js';
-import { getDistribution } from '../score/dist.js';
+import { getDistribution, rankByTopPct } from '../score/dist.js';
+import { oneInText, scoreNotes } from './score-notes.js';
 import { shareResultCard, saveResultCard } from '../share-card.js';
 import { SPECIALTIES, SUBSKILLS, NATURES, STATS, MAIN_SKILLS, SUBSKILL_UNLOCK_LEVELS, byId } from '../data/gamedata.js';
 import { INGREDIENT_UNLOCK_LEVELS } from '../data/ingredients.js';
@@ -62,15 +63,17 @@ export async function render(container, { id } = {}) {
   // 母集団に食材構成が含まれるのは「その種族の構成が分かっていて、かつ重みが0でない」ときだけ
   const withIngredients = !!(comboRank && comboRank.total > 1 && breakdownHasIngredientWeight(ind, settings));
 
+  const localRanks = await accumulatedRanks(ind, allIndividuals, settings);
+
   // 一覧へ戻ったとき、この個体の月へ形が戻るように覚えておく
   document.documentElement.dataset.lastMon = ind.id;
 
   // detailsSection は出す項目が無いと null を返すので、null は除いて並べる
   container.replaceChildren(...[
     headerSection(ind),
-    headlineSection(g, topPct, rankInAll, total, withIngredients),
+    headlineSection(g, topPct, rankInAll, total, withIngredients, hasFixedNature(ind.species)),
     topActionsSection(ind, settings),
-    accumulatedRankSection(ind, allIndividuals, settings),
+    accumulatedRankSection(ind, localRanks),
     breakdownSection(ind, breakdown, score, comboRank, settings, topPct),
     detailsSection(ind),
     compareSection(ind, allIndividuals, settings),
@@ -228,7 +231,7 @@ function headerSection(ind) {
   return el('div', { class: 'detail-header' }, ...children);
 }
 
-function headlineSection(g, topPct, rankInAll, total, withIngredients) {
+function headlineSection(g, topPct, rankInAll, total, withIngredients, fixedNature) {
   // 夜のパネルに、ランクの月と「上位 X%」を主役として置く
   const moon = gradeMoon(g, 'xl');
   moon.classList.add('vt-moon');
@@ -237,6 +240,7 @@ function headlineSection(g, topPct, rankInAll, total, withIngredients) {
     { class: 'night hero headline-card' },
     moon,
     topPctEl(topPct, 'hero'),
+    oneInText(topPct) ? el('div', { class: 'hero-onein' }, oneInText(topPct)) : null,
     el(
       'div',
       { class: 'hero-rank' },
@@ -249,13 +253,29 @@ function headlineSection(g, topPct, rankInAll, total, withIngredients) {
       'div',
       { class: 'hero-note' },
       withIngredients
-        ? '全組み合わせ（サブスキル×せいかく×食材構成）を均等とみなした順位'
+        ? `全組み合わせ（サブスキル×${fixedNature ? '' : 'せいかく×'}食材構成）を均等とみなした順位`
         : '全組み合わせを均等とみなした順位'
     )
   );
 }
 
-function accumulatedRankSection(ind, allIndividuals, settings) {
+/** 手持ちの中の順位（同じとくいタイプ内・同じ種族内）。一覧の並びと同じく上位%で比べる。 */
+async function accumulatedRanks(ind, allIndividuals, settings) {
+  const safeRank = async (list) => {
+    try {
+      return await rankByTopPct(list, ind, settings);
+    } catch (e) {
+      return null;
+    }
+  };
+  const [specialty, species] = await Promise.all([
+    safeRank(allIndividuals.filter((i) => i.specialty === ind.specialty)),
+    ind.species ? safeRank(allIndividuals.filter((i) => i.species === ind.species)) : null,
+  ]);
+  return { specialty, species };
+}
+
+function accumulatedRankSection(ind, ranks) {
   // 2つの順位を同じ形の行で並べる（順位の数字だけ大きく）
   const tile = (label, r, note) =>
     el(
@@ -266,21 +286,12 @@ function accumulatedRankSection(ind, allIndividuals, settings) {
         ? el('span', { class: 'stat-value nw' }, el('b', {}, String(r.rank)), ` / ${r.total} 位`)
         : el('span', { class: note ? 'stat-label' : 'stat-value' }, note || '—')
     );
-  const safeRank = (list) => {
-    try {
-      return rankAmong(list, ind, settings);
-    } catch (e) {
-      return null;
-    }
-  };
 
   const tiles = [];
-  const sameSpecialty = allIndividuals.filter((i) => i.specialty === ind.specialty);
-  tiles.push(tile('同じとくいタイプ内', safeRank(sameSpecialty)));
+  tiles.push(tile('同じとくいタイプ内', ranks.specialty));
 
   if (ind.species) {
-    const sameSpecies = allIndividuals.filter((i) => i.species === ind.species);
-    tiles.push(tile('同じ種族内', safeRank(sameSpecies)));
+    tiles.push(tile('同じ種族内', ranks.species));
   } else {
     tiles.push(tile('同じ種族内', null, '種族未設定のため比較できません'));
   }
@@ -382,6 +393,8 @@ function breakdownSection(ind, breakdown, totalScore, comboRank, settings, topPc
     );
   };
 
+  const adjNotes = scoreNotes(ind, settings);
+
   // 食材構成についての補足（得点の内わけ・その種族の全パターン中の位置・反映していない理由）
   const notes = [];
   if (weighted || hasIngredients) {
@@ -404,6 +417,7 @@ function breakdownSection(ind, breakdown, totalScore, comboRank, settings, topPc
     'div',
     { class: 'card' },
     el('h2', {}, '内訳'),
+    adjNotes.length ? el('div', { class: 'adj-notes' }, ...adjNotes) : null,
     rows.length ? el('div', { class: 'bd', role: 'list' }, ...rows.map(rowEl)) : null,
     notes.length ? el('div', { class: 'bd-notes' }, ...notes.map((n) => el('p', {}, n))) : null,
     el(

@@ -2,7 +2,7 @@
 // (とくいタイプ, 重み, 種族の食材構成) を正規化文字列にして FNV-1a でハッシュし、メモリキャッシュする。
 
 import { SUBSKILLS, NATURES } from '../data/gamedata.js';
-import { natureScore, ingredientPoints, ingredientCombos } from './score.js';
+import { natureScore, ingredientPoints, ingredientCombos, subskillTable, individualScore, hasFixedNature } from './score.js';
 
 /** hash -> { canonical, dist }（食材構成まで畳み込んだ最終分布） */
 const cache = new Map();
@@ -45,12 +45,13 @@ function ingredientPointList(specialty, settings, speciesId) {
 /** 重みを固定順の整数配列に落とし、正規化文字列とハッシュを作る。 */
 function inputsFor(specialty, settings, speciesId) {
   const cfg = settings || {};
-  const subTable = (cfg.subskillWeights && cfg.subskillWeights[specialty]) || {};
+  const subTable = subskillTable(specialty, speciesId, cfg);
   const rawSlots = Array.isArray(cfg.slotWeights) ? cfg.slotWeights : [];
   const slotW = [];
   for (let i = 0; i < 5; i++) slotW.push(toInt(rawSlots[i]));
   const subW = SUBSKILLS.map((s) => toInt(subTable[s.id]));
-  const natW = NATURES.map((n) => toInt(natureScore(specialty, n.id, settings)));
+  // せいかくが固定の種族は1通りだけ（0点）。25通り数えると、ありえない個体と比べることになる
+  const natW = hasFixedNature(speciesId) ? [0] : NATURES.map((n) => toInt(natureScore(specialty, n.id, settings)));
   const baseCanonical = JSON.stringify([String(specialty), slotW, subW, natW]);
   const ingPts = ingredientPointList(specialty, settings, speciesId);
   const canonical = JSON.stringify([baseCanonical, ingPts]);
@@ -235,4 +236,17 @@ export async function getDistribution(specialty, settings, speciesId = null) {
 
   pending.set(hash, { canonical, promise });
   return promise;
+}
+
+/**
+ * 手持ちの中での順位を上位%で比べる。種族ごとに重みが違うので、点数のままでは種族をまたいで比べられない。
+ * rank = 自分より上位%が小さい（＝良い）個体数 + 1（同じなら同順位）。list に ind 自身を含めてよい。
+ */
+export async function rankByTopPct(list, ind, settings) {
+  const pct = async (x) =>
+    (await getDistribution(x.specialty, settings, x.species || null)).topPct(individualScore(x, settings));
+  const items = Array.isArray(list) ? list : [];
+  const mine = await pct(ind);
+  const all = await Promise.all(items.map(pct));
+  return { rank: all.filter((p) => p < mine - 1e-12).length + 1, total: items.length };
 }

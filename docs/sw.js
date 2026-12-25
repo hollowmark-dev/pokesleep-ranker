@@ -10,7 +10,7 @@
  * - すべてのURLは sw.js 自身からの相対パス（サブパス配信 = 相対パス解決に対応するため）。
  */
 
-const VERSION = 'v20261225-1624';
+const VERSION = 'v20261225-1709';
 const CACHE_PREFIX = 'psr-';
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 
@@ -48,6 +48,7 @@ const PRECACHE_URLS = [
   './js/score/score.js',
   './js/score/dist.js',
   './js/score/enum-worker.js',
+  './js/views/score-notes.js',
   './js/views/view-list.js',
   './js/views/view-capture.js',
   './js/views/view-detail.js',

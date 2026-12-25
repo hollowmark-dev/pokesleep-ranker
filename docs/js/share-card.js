@@ -4,7 +4,7 @@
 // iOS Safari では <a download> が信頼できないため io.js と同じく navigator.share を優先する。
 
 import { toast, formatTopPct, nameParts } from './ui.js';
-import { individualScore, grade } from './score/score.js';
+import { individualScore, grade, hasFixedNature } from './score/score.js';
 import { getDistribution } from './score/dist.js';
 import { SPECIALTIES, SUBSKILLS, NATURES, STATS, SUBSKILL_UNLOCK_LEVELS, byId } from './data/gamedata.js';
 import { INGREDIENTS } from './data/ingredients.js';
@@ -398,9 +398,9 @@ export async function renderResultCard(ind, settings) {
       ? `${formatInt(data.rankInAll)}位 / 全 ${formatInt(data.total)} パターン`
       : '—';
   centerText(ctx, rankText, 858, 38, '700', CREAM, CW - 40, 26);
-  const note = data.withIngredients
-    ? 'サブスキル×せいかく×食材構成の全パターン中'
-    : 'サブスキル×せいかくの全パターン中';
+  // せいかくが固定の種族（ミュウ・ダークライ）は、せいかくを数えていない
+  const note = ['サブスキル', hasFixedNature(ind.species) ? null : 'せいかく', data.withIngredients ? '食材構成' : null]
+    .filter(Boolean).join('×') + 'の全パターン中';
   centerText(ctx, note, 900, 24, '500', SOFT, CW - 40, 18);
 
   /* 内訳の箱: サブスキル5つ（2列）・せいかく・食材（分かっている枠だけ） */

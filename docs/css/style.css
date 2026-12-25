@@ -2554,3 +2554,25 @@ input[list]::-webkit-calendar-picker-indicator { display: none !important; }
 
 /* 詳細「内訳」: 行の上下を少し詰める */
 .bd-row { padding: 7px 0 6px; gap: 6px var(--s2); }
+
+/* ---------- 種族ごとの補正・「約◯匹に1匹」 ---------- */
+.hero-onein {
+  margin-top: calc(var(--s2) * -1);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.adj-notes { display: flex; flex-direction: column; gap: var(--s3); font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); text-align: left; }
+.adj-notes p { display: flex; flex-direction: column; margin: 0; }
+.adj-notes b { color: var(--ink); }
+.hero > .adj-notes { align-self: stretch; padding: 0 var(--s4); }
+.card > .adj-notes { margin-bottom: var(--s4); }
+.note-changes { display: flex; flex-wrap: wrap; gap: 0 var(--s3); font-variant-numeric: tabular-nums; color: var(--ink); }
+.adj-list { display: flex; flex-direction: column; }
+.adj-item { display: flex; flex-direction: column; gap: 2px; padding: var(--s3) 0; font-size: var(--fs-sm); line-height: 1.6; }
+.adj-item > .chip { align-self: flex-start; min-height: 24px; height: 24px; font-size: var(--fs-cap); }
+.adj-item + .adj-item { border-top: 1px solid var(--line); }
+@supports (word-break: auto-phrase) {
+  .adj-notes span, .adj-item span { word-break: auto-phrase; }
+}

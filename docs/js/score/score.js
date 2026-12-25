@@ -3,10 +3,12 @@
 
 import { SUBSKILLS, NATURES, byId } from '../data/gamedata.js';
 import { INGREDIENTS, SPECIES_INGREDIENTS } from '../data/ingredients.js';
+import { SPECIES } from '../data/species.js';
 
 const NATURE_BY_ID = byId(NATURES);
 const SUBSKILL_BY_ID = byId(SUBSKILLS);
 const INGREDIENT_BY_ID = byId(INGREDIENTS);
+const SPECIES_BY_ID = byId(SPECIES);
 
 /** 枠数。slotWeights の既定長でもある。 */
 const SLOT_COUNT = 5;
@@ -17,6 +19,36 @@ export const INGREDIENT_SLOT_COUNT = 3;
 function num(v, fallback = 0) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
+}
+
+/* ------------------------------------------------------------------ */
+/* 種族ごとの補正                                                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * その種族に当てはまる補正（subskillAdjustments の1件）。無ければ null。
+ * メインスキルは個体の読み取り値ではなく種族の固有値で決める（読み違いで採点がずれないように）。
+ */
+export function subskillAdjustment(specialty, speciesId, settings) {
+  const list = settings && Array.isArray(settings.subskillAdjustments) ? settings.subskillAdjustments : [];
+  const sp = speciesId ? SPECIES_BY_ID[speciesId] : null;
+  if (!sp) return null;
+  return list.find((a) => a && a.specialty === specialty && (
+    (Array.isArray(a.species) && a.species.includes(sp.id))
+    || (Array.isArray(a.mainSkills) && a.mainSkills.includes(sp.mainSkill))
+  )) || null;
+}
+
+/** せいかくが1種類に決まっている種族か（順位の母集団でせいかくを数えない）。 */
+export function hasFixedNature(speciesId) {
+  return !!(speciesId && SPECIES_BY_ID[speciesId] && SPECIES_BY_ID[speciesId].fixedNature);
+}
+
+/** 採点に使うサブスキルの重み表 ＝ とくいタイプ別の表 ＋ 種族ごとの補正。得点も分布も必ずこれを使う。 */
+export function subskillTable(specialty, speciesId, settings) {
+  const base = (specialty && settings && settings.subskillWeights && settings.subskillWeights[specialty]) || {};
+  const adj = subskillAdjustment(specialty, speciesId, settings);
+  return adj ? { ...base, ...adj.weights } : base;
 }
 
 /**
@@ -143,7 +175,7 @@ export function scoreBreakdown(ind, settings) {
   const specialty = (ind && ind.specialty) || null;
   const cfg = settings || {};
   const slotWeights = Array.isArray(cfg.slotWeights) ? cfg.slotWeights : [];
-  const subTable = (specialty && cfg.subskillWeights && cfg.subskillWeights[specialty]) || {};
+  const subTable = subskillTable(specialty, ind && ind.species, cfg);
   const subs = (ind && Array.isArray(ind.subskills)) ? ind.subskills : [];
 
   const count = Math.max(SLOT_COUNT, slotWeights.length);
@@ -165,7 +197,8 @@ export function scoreBreakdown(ind, settings) {
     });
   }
 
-  const naturePoints = natureScore(specialty, (ind && ind.nature) || null, settings);
+  // せいかくが固定の種族は、読み違いで別のせいかくが入っていても点を動かさない
+  const naturePoints = hasFixedNature(ind && ind.species) ? 0 : natureScore(specialty, (ind && ind.nature) || null, settings);
 
   // 食材構成。素点を「得点」の尺度に直した内訳も返す（表にそのまま並べられるように）。
   const ingValues = cfg.ingredientValues || {};
@@ -210,19 +243,4 @@ export function grade(topPct, settings) {
   if (pct <= num(t.B, 20)) return 'B';
   if (pct <= num(t.C, 50)) return 'C';
   return 'D';
-}
-
-/**
- * 手持ちの中での順位。rank = 自分より厳密にスコアが高い個体数 + 1（同点は同順位）。
- * total は list の件数。
- */
-export function rankAmong(list, ind, settings) {
-  const items = Array.isArray(list) ? list : [];
-  const total = items.length;
-  const mine = individualScore(ind, settings);
-  let higher = 0;
-  for (let i = 0; i < items.length; i++) {
-    if (individualScore(items[i], settings) > mine) higher++;
-  }
-  return { rank: higher + 1, total };
 }

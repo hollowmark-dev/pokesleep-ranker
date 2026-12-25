@@ -7,7 +7,9 @@ import {
 } from '../settings.js';
 import { el, toast, confirmModal, openModal, gradeMoon } from '../ui.js';
 import { exportAll, importFile } from '../io.js';
-import { SUBSKILLS, STATS, SPECIALTIES } from '../data/gamedata.js';
+import { SUBSKILLS, STATS, SPECIALTIES, MAIN_SKILLS } from '../data/gamedata.js';
+import { SPECIES } from '../data/species.js';
+import { adjustmentChanges } from './score-notes.js';
 import { INGREDIENTS } from '../data/ingredients.js';
 import { CHANGELOG } from '../data/changelog.js';
 import { changelogEntryEl } from '../whatsnew.js';
@@ -211,6 +213,22 @@ export async function render(container, params) {
     return table;
   }
 
+  /** メインスキルなどによる補正の一覧（見るだけ。直すときは defaults.js の subskillAdjustments） */
+  function adjustmentTable() {
+    const list = Array.isArray(settings.subskillAdjustments) ? settings.subskillAdjustments : [];
+    return el('div', { class: 'adj-list' }, ...list.map((adj) => {
+      const names = [
+        ...(adj.species || []).map((id) => (SPECIES.find((s) => s.id === id) || {}).name),
+        ...(adj.mainSkills || []).map((id) => (MAIN_SKILLS.find((s) => s.id === id) || {}).name),
+      ].filter(Boolean);
+      return el('div', { class: 'adj-item' },
+        el('span', { class: 'chip' }, (SPECIALTIES.find((s) => s.id === adj.specialty) || {}).name || ''),
+        el('b', {}, names.join('、')),
+        el('span', { class: 'muted small' }, adj.reason),
+        el('span', { class: 'note-changes' }, ...adjustmentChanges(adj, settings).map((t) => el('span', { class: 'nw' }, t))));
+    }));
+  }
+
   function slotTable() {
     // 5枠を横1列に並べる（小さい見出しの下に数字）
     const slots = [0, 1, 2, 3, 4];
@@ -389,6 +407,10 @@ export async function render(container, params) {
         explain('とくいタイプごとの、サブスキル1つあたりの価値（0〜100）。'),
         specRail(),
         subskillTable()),
+      fold('ポケモンごとの補正',
+        explain('ポケモンによって要るサブスキルが違うので、上の表の一部を置き換えて採点します。',
+          'メインスキルの名前は、そのスキルを持つスキルタイプのポケモンが対象です。ここに無いポケモンは、とくいタイプの表のまま採点します。'),
+        adjustmentTable()),
       fold('枠の重み',
         explain('枠1〜3は同じ、Lv.70/80で開放される枠4・5は少しだけ低く評価します。'),
         slotTable()),

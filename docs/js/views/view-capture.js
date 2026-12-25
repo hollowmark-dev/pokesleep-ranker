@@ -5,8 +5,9 @@ import { el, toast, openBusy, openModal, choiceModal, formatTopPct, topPctEl, se
 import { navigate } from '../app.js';
 import { putIndividual, getIndividual, listIndividuals } from '../store.js';
 import { getSettings } from '../settings.js';
-import { individualScore, grade, rankAmong } from '../score/score.js';
-import { getDistribution } from '../score/dist.js';
+import { individualScore, grade } from '../score/score.js';
+import { getDistribution, rankByTopPct } from '../score/dist.js';
+import { oneInText, scoreNotes } from './score-notes.js';
 import {
   SPECIALTIES, SUBSKILLS, NATURES, MAIN_SKILLS, SUBSKILL_UNLOCK_LEVELS,
 } from '../data/gamedata.js';
@@ -1000,10 +1001,11 @@ function renderForm(root, model, ctx) {
         topPct,
         rank: dist.rank(score),
         total: dist.total,
-        typeRank: rankAmong([...sameType, m], m, settings),
-        speciesRank: sameSpecies.length ? rankAmong([...sameSpecies, m], m, settings) : null,
+        typeRank: await rankByTopPct([...sameType, m], m, settings),
+        speciesRank: sameSpecies.length ? await rankByTopPct([...sameSpecies, m], m, settings) : null,
         typeName: (SPECIALTIES.find((t) => t.id === m.specialty) || {}).name || '',
         speciesName: m.speciesName,
+        notes: scoreNotes(m, settings),
       };
     } catch (_) {
       judgeBtn.disabled = false;
@@ -1079,6 +1081,9 @@ async function revealResult(card, r, opts = {}) {
     el('span', { class: 'nw' }, r.rank.toLocaleString('ja-JP') + '位 /'),
     ' ',
     el('span', { class: 'nw' }, '全 ' + r.total.toLocaleString('ja-JP') + ' パターン'));
+  const oneIn = oneInText(r.topPct);
+  const oneInEl = oneIn ? el('div', { class: 'hero-onein late' }, oneIn) : null;
+  const adjEl = r.notes && r.notes.length ? el('div', { class: 'adj-notes late' }, ...r.notes) : null;
   const savedEl = el('div', { class: 'result-saved late', role: 'status' }, opts.savedText || '');
   const noteEl = el('div', { class: 'hero-note late' }, '全組み合わせを均等とみなした順位');
   const localEl = el('div', { class: 'result-local late' });
@@ -1103,7 +1108,7 @@ async function revealResult(card, r, opts = {}) {
     opts.title || '判定結果',
     opts.titleSub ? el('small', { class: 'name-sub' }, opts.titleSub) : null);
   card.textContent = '';
-  card.append(titleEl, stage, pctEl, rankEl, savedEl, noteEl, actionsEl, localEl);
+  card.append(...[titleEl, stage, pctEl, oneInEl, rankEl, savedEl, noteEl, actionsEl, localEl, adjEl].filter(Boolean));
   card.hidden = false;
   // パネルの上端を画面の上（余白16px。CSS の scroll-margin-top）に合わせる。月と数字がドックに隠れないように
   card.scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -1133,12 +1138,14 @@ async function revealResult(card, r, opts = {}) {
   letter.textContent = r.grade;
   setTopPct(pctEl, formatTopPct(r.topPct));
   // 場所は取ってあるので、順に浮かび上がらせるだけ（位置は動かない）
+  if (oneInEl) oneInEl.classList.add('is-in');
   rankEl.classList.add('is-in');
   savedEl.classList.add('is-in');
   noteEl.classList.add('is-in');
   if (!quick) await sleep(250);
   if (actionsEl) actionsEl.classList.add('is-in');
   localEl.classList.add('is-in');
+  if (adjEl) adjEl.classList.add('is-in');
 }
 
 /** ocr: { rawText, fieldConf } を作る。手入力・編集のみなら null のまま */

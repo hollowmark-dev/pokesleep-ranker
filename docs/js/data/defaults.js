@@ -11,7 +11,7 @@ export const SETTINGS_SCHEMA_VERSION = 1;
 export const DEFAULT_SETTINGS = {
   key: 'current',
   schemaVersion: 1,
-  weightsVersion: '2026-11-16.1',
+  weightsVersion: '2026-12-25.1',
 
   // サブスキル枠1..5の重み。Ver.3.6.0（2026-06）で解放Lvが 10/25/50/70/80 になり
   // 5枠すべてが現実的に届くため、枠1〜3は同じ、枠4・5だけ少し下げる。
@@ -106,6 +106,86 @@ export const DEFAULT_SETTINGS = {
       research_exp_bonus: 15,
     },
   },
+
+  // 種族ごとの補正。subskillWeights（とくいタイプ別の表）のうち、書いた項目だけを置き換える。
+  // 上から順に見て、最初に当てはまった1つだけを使う。根拠は docs/WEIGHTS.md「メインスキルごとの補正」。
+  //   species: 種族id で指定 ／ mainSkills: species.js の mainSkill で指定。specialty が違えば当てない。
+  //   reason: 結果画面に出す説明（友だちが読む文章）。
+  subskillAdjustments: [
+    // --- きのみタイプ ---
+    {
+      id: 'skill_like_berry',
+      specialty: 'berry',
+      species: ['kekkingu'],
+      weights: { skill_trig_m: 35, skill_trig_s: 18, skill_lv_m: 35, skill_lv_s: 18 },
+      reason: 'きのみタイプの中ではメインスキルがとくに発動しやすいため',
+    },
+    // --- 食材タイプ（最大所持数。進化前も進化後と同じにそろえる） ---
+    {
+      id: 'bag_fills_fast',
+      specialty: 'ingredient',
+      species: ['kyuwawa', 'monmen', 'erufun', 'garura', 'deribado', 'bakeccha_kodama', 'bakeccha_chudama', 'panpujin_kodama', 'panpujin_chudama'],
+      weights: { carry_l: 60, carry_m: 42, carry_s: 22 },
+      reason: '持てる数がすぐ埋まり、食材が止まりやすいため',
+    },
+    {
+      id: 'bag_fills_slow',
+      specialty: 'ingredient',
+      species: ['mikaruge', 'bakeccha_gigadama', 'panpujin_gigadama'],
+      weights: { carry_l: 15, carry_m: 11, carry_s: 6 },
+      reason: 'もともと持てる数に余裕があるため',
+    },
+    // --- スキルタイプ（メインスキルで決める） ---
+    {
+      id: 'berry_burst',
+      specialty: 'skill',
+      mainSkills: ['berry_burst', 'ryuseigun', 'bakenokawa'],
+      weights: { berry_s: 100 },
+      reason: '自分のきのみで稼ぐ割合が大きく、きのみの数Sがよく効くため',
+    },
+    {
+      id: 'energy_charge',
+      specialty: 'skill',
+      mainSkills: ['energy_charge_s', 'energy_charge_m', 'takuwaeru', 'psycho_break'],
+      weights: { skill_lv_m: 85, skill_lv_s: 49, berry_s: 45 },
+      reason: 'スキルレベルの伸びが大きく、きのみでの稼ぎも効くため',
+    },
+    {
+      id: 'dream_shard',
+      specialty: 'skill',
+      mainSkills: ['dream_shard_get_s', 'hadouddan'],
+      weights: { skill_lv_m: 85, skill_lv_s: 49 },
+      reason: 'スキルレベルが上がったときの伸びが大きいため',
+    },
+    {
+      id: 'cooking_chance',
+      specialty: 'skill',
+      mainSkills: ['cooking_chance_s'],
+      weights: { skill_lv_m: 50, skill_lv_s: 29 },
+      reason: 'スキルレベルが上がったときの伸びが控えめなため',
+    },
+    {
+      id: 'help_boost_cover',
+      specialty: 'skill',
+      mainSkills: ['help_boost', 'help_cover_s'],
+      weights: { skill_lv_m: 50, skill_lv_s: 29, berry_s: 40 },
+      reason: 'スキルレベルの伸びは控えめで、きのみの数Sが活きるため',
+    },
+    {
+      id: 'help_support',
+      specialty: 'skill',
+      mainSkills: ['help_support_s'],
+      weights: { skill_lv_m: 35, skill_lv_s: 20, berry_s: 40 },
+      reason: 'スキルレベルの伸びが小さく、きのみの数Sが活きるため',
+    },
+    {
+      id: 'moon_prayer',
+      specialty: 'skill',
+      mainSkills: ['mikazuki_no_inori'],
+      weights: { berry_s: 45 },
+      reason: '回復といっしょにきのみも集めるため',
+    },
+  ],
 
   // せいかくの補正。up は上がるステータス、down は下がるステータスに対する加点・減点。
   // サブスキルと同じ 0..100 尺度（枠1のサブスキル1つ分と同じ倍率で加算される）。

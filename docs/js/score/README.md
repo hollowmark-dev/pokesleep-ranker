@@ -6,13 +6,18 @@
 ## スコアの式
 
 ```
-スコア = Σ[枠i=1..5] slotWeights[i] × subskillWeights[とくいタイプ][枠iのサブスキル]
+スコア = Σ[枠i=1..5] slotWeights[i] × サブスキルの重み[枠iのサブスキル]
        + ( natureEffectWeights[とくいタイプ].up[上がるステータス]
          + natureEffectWeights[とくいタイプ].down[下がるステータス] ) × natureScale
        + 食材構成の素点 × ingredientWeights[とくいタイプ] / 100 × natureScale
 ```
 
 `natureScale` は `slotWeights` の最大値（＝枠1相当）。
+
+サブスキルの重みは `subskillTable(specialty, speciesId, settings)` で引く。
+`subskillWeights[とくいタイプ]` に、その種族に当てはまる `subskillAdjustments` の1件を重ねたもの。
+得点（`score.js`）と分布（`dist.js`）は必ず同じ表を使うこと。片方だけ直すと上位%が狂う。
+確認は `node tools/selfcheck-adjust.mjs`。
 
 - 枠が未開放・OCRで読めなかった（`null`）場合と、未知のサブスキルIDは **0点**。
 - 無補正のせいかく（まじめ等、`up`/`down` が `null`）は **0点**。`down` の重みは負値で持つ。
@@ -26,8 +31,9 @@
 詳細画面の内訳表示用。`points` はどれも最終的な得点の尺度なので、
 **枠5つ ＋ せいかく ＋ 食材3枠 ＋ 揃いボーナス ＝ `total`** になる。
 
-`rankAmong(list, ind, settings)` は手持ち内の順位。
-**自分より厳密にスコアが高い個体数 + 1**（同点は同順位、`total` は `list` の件数）。
+手持ち内の順位は `dist.js` の `rankByTopPct(list, ind, settings)`（非同期）。
+種族ごとに重みが違い、点数のままでは種族をまたいで比べられないので、**上位%が自分より良い個体数 + 1** とする
+（同じなら同順位、`total` は `list` の件数）。
 
 ## 食材構成
 
